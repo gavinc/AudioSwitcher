@@ -22,3 +22,9 @@ The original local Bigscreen preset launched VoiceMeeter Banana, loaded a person
 ## Extension direction
 
 Keep session detection, routing policy, and microphone source selection separate. Additional processors should implement source selection only when they have an explicit capability and compatibility check. Application routing now provides user-selected app/device rules, persistent ownership tracking, explicit release to Windows default, and restart-related tests. Broader live compatibility testing remains necessary. A Bigscreen-specific checkbox or required mixer profile is not needed.
+
+## Cooperating with Windows
+
+State is polled every five seconds. Successful default-device and app-preference writes are cached by routing intent and relevant device/process identities, not by observed current defaults. An unchanged check makes no preference writes. Manual choices therefore remain until a relevant rule, device, process, or pause/resume transition. An AudioSwitcher restart applies current matching policy once. Failed writes remain eligible for retry.
+
+Each application rule has an optional Keep enforcing checkbox, off by default. Only that explicit option repeats an unchanged application preference. App process identity includes start time to handle PID reuse. Returning from Steam yielding invalidates the relevant cached intent so the active policy applies once. Broadcast native UI source selection is likewise attempted on source/endpoint/process transitions rather than clicking its controls every check.

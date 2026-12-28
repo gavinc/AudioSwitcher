@@ -15,6 +15,7 @@ namespace FortyOne.AudioSwitcher
         public string Direction = "Capture";
         public string Device;
         public bool DuringSteam = true;
+        public bool EnforceRepeatedly = false;
     }
 
     internal sealed class ApplicationRoute
@@ -22,6 +23,8 @@ namespace FortyOne.AudioSwitcher
         public string Application;
         public string Direction;
         public string Target;
+        public bool EnforceRepeatedly;
+        public string PolicyToken;
         public string Key { get { return Application.ToLowerInvariant() + "|" + Direction; } }
     }
 
@@ -67,7 +70,8 @@ namespace FortyOne.AudioSwitcher
                     else
                     {
                         routes.Add(new ApplicationRoute { Application = rule.Application, Direction = rule.Direction,
-                            Target = RoutingController.Value(matches[0], "Item ID") });
+                            Target = RoutingController.Value(matches[0], "Item ID"), EnforceRepeatedly = rule.EnforceRepeatedly,
+                            PolicyToken = new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(rule) + "|" + results.Count });
                         status = "Preference requested; app may need restart";
                     }
                 }

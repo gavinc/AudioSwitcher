@@ -38,6 +38,10 @@ namespace FortyOne.AudioSwitcher
         private int busy;
         private readonly IMicrophoneSourceAdapter broadcast = new BroadcastSourceAdapter();
         private string lastStatus;
+        private readonly RoutingTransitionTracker defaultTransitions = new RoutingTransitionTracker();
+        private readonly RoutingTransitionTracker appTransitions = new RoutingTransitionTracker();
+        private readonly RoutingTransitionTracker broadcastTransitions = new RoutingTransitionTracker();
+        private bool broadcastReady;
 
         public RoutingController(TabControl tabs)
         {
@@ -131,10 +135,11 @@ namespace FortyOne.AudioSwitcher
                 Detection = "VD session " + (vd ? "connected" : "disconnected") + " · Steam stream " + (steam ? "active" : "inactive") + " · Checked " + DateTime.Now.ToString("HH:mm:ss")
             };
             if (current.Enabled) ApplyApplications(current.ApplicationRules, activeDevices, vd, steam, view);
-            else view.ApplicationResults = current.ApplicationRules.Select(r => "Automatic routing paused").ToList();
+            else { appTransitions.Clear(); view.ApplicationResults = current.ApplicationRules.Select(r => "Automatic routing paused").ToList(); }
             var chosen = ChooseRule(current.Rules, activeDevices, vd, view.RuleResults);
             if (!current.Enabled || ShouldYieldToSteam(current.PauseForSteam, steam))
             {
+                defaultTransitions.Clear(); broadcastTransitions.Clear();
                 view.Summary = !current.Enabled ? "Automatic routing paused" : "Steam Remote Play controls audio";
                 view.Devices = DescribeDefaults(allDevices);
                 view.RuleResults = current.Rules.Select(item => "Paused").ToList();
@@ -142,6 +147,7 @@ namespace FortyOne.AudioSwitcher
             }
             if (chosen < 0)
             {
+                defaultTransitions.Clear(); broadcastTransitions.Clear();
                 view.Summary = "Waiting for a matching rule";
                 view.Devices = DescribeDefaults(allDevices);
                 return view;
@@ -154,17 +160,30 @@ namespace FortyOne.AudioSwitcher
             if (current.UseBroadcast && Value(source, "Device Name").IndexOf("NVIDIA Broadcast", StringComparison.OrdinalIgnoreCase) < 0)
             {
                 var processed = Device(activeDevices, "Capture", "NVIDIA Broadcast");
-                if (processed != null && broadcast.TrySelectSource(DeviceLabel(source)))
+                var syncSignature = Value(source, "Item ID") + "|" + Value(processed ?? new Dictionary<string,string>(), "Item ID") + "|" + ProcessIdentity("NVIDIA Broadcast UI.exe");
+                if (broadcastTransitions.NeedsApply("source", syncSignature, false)) {
+                    broadcastReady = processed != null && broadcast.TrySelectSource(DeviceLabel(source));
+                    broadcastTransitions.Applied("source", syncSignature);
+                }
+                if (processed != null && broadcastReady)
                 {
                     mic = processed;
                     processing = "Mic source " + DeviceLabel(source) + " → NVIDIA Broadcast";
                 }
                 else processing = "Broadcast unavailable for this source; using direct microphone";
             }
-            var changed = SetDefault(output);
-            changed |= SetDefault(mic);
+            else broadcastTransitions.Clear();
+            var changed = false;
+            var defaultSignature = Value(output, "Item ID") + "|" + Value(mic, "Item ID") + "|" + DeviceTopology(activeDevices) + "|" + json.Serialize(rule) + "|" + chosen + "|" + current.UseBroadcast;
+            var applyDefaults = defaultTransitions.NeedsApply("defaults", defaultSignature, false);
+            if (applyDefaults) {
+                changed = SetDefault(output);
+                changed |= SetDefault(mic);
+                defaultTransitions.Applied("defaults", defaultSignature);
+            }
             if (changed) allDevices = ReadAudio().Where(row => Value(row, "Type") == "Device").ToList();
-            view.Summary = "Using rule " + (chosen + 1) + " — " + rule.Name;
+            view.RuleResults[chosen] = applyDefaults ? "Applied on change" : "Windows manages defaults";
+            view.Summary = "Selected rule " + (chosen + 1) + " — " + rule.Name;
             view.Devices = DescribeDefaults(allDevices) + Environment.NewLine + processing;
             return view;
         }
@@ -175,6 +194,22 @@ namespace FortyOne.AudioSwitcher
             File.WriteAllText(temporary, json.Serialize(owned));
             if (File.Exists(ownershipPath)) File.Replace(temporary, ownershipPath, ownershipPath + ".bak");
             else File.Move(temporary, ownershipPath);
+        }
+
+        private static string DeviceTopology(IEnumerable<Dictionary<string, string>> devices)
+        { return string.Join(";", devices.Select(d => Value(d, "Item ID")).OrderBy(id => id, StringComparer.Ordinal)); }
+
+        private static string ProcessIdentity(string application)
+        {
+            var processes = Process.GetProcessesByName(Path.GetFileNameWithoutExtension(application));
+            var identities = new List<string>();
+            foreach (var process in processes) {
+                try { identities.Add(process.Id + ":" + process.StartTime.ToUniversalTime().Ticks); }
+                catch (InvalidOperationException) { }
+                catch (System.ComponentModel.Win32Exception) { identities.Add(process.Id.ToString()); }
+                finally { process.Dispose(); }
+            }
+            return string.Join(";", identities.OrderBy(id => id, StringComparer.Ordinal));
         }
 
         private static bool Running(string application)
@@ -188,6 +223,7 @@ namespace FortyOne.AudioSwitcher
         private void ApplyApplications(List<ApplicationRoutingRule> rules, List<Dictionary<string, string>> devices, bool vd, bool steam, RoutingView view)
         {
             var desired = ApplicationRouting.Plan(rules, devices, vd, steam, view.ApplicationResults);
+            appTransitions.Retain(desired.Select(r => r.Key));
             foreach (var previous in owned.ToList())
             {
                 if (!ApplicationRouting.ValidApplication(previous.Application) || (previous.Direction != "Capture" && previous.Direction != "Render"))
@@ -195,19 +231,29 @@ namespace FortyOne.AudioSwitcher
                 if (!ApplicationRouting.ShouldRelease(previous, desired, rules, steam)) continue;
                 if (!Running(previous.Application)) continue; // retain ownership until a restart permits cleanup
                 Run("SoundVolumeView.exe", "/SetAppDefault " + (previous.Direction == "Capture" ? "DefaultCaptureDevice" : "DefaultRenderDevice") + " all \"" + previous.Application + "\"");
-                owned.Remove(previous); SaveOwnership();
+                owned.Remove(previous); SaveOwnership(); appTransitions.Forget(previous.Key);
             }
             foreach (var route in desired)
             {
-                if (!Running(route.Application))
+                var processIdentity = ProcessIdentity(route.Application);
+                if (string.IsNullOrEmpty(processIdentity))
                 {
+                    appTransitions.Forget(route.Key);
                     for (int i = 0; i < rules.Count; i++)
                         if (view.ApplicationResults[i].StartsWith("Preference requested") && string.Equals(rules[i].Application, route.Application, StringComparison.OrdinalIgnoreCase) && rules[i].Direction == route.Direction)
                             view.ApplicationResults[i] = "Waiting for application";
                     continue;
                 }
                 if (!owned.Any(r => r.Key == route.Key)) { owned.Add(route); SaveOwnership(); }
-                Run("SoundVolumeView.exe", "/SetAppDefault \"" + route.Target + "\" all \"" + route.Application + "\"");
+                var signature = route.Target + "|" + route.PolicyToken + "|" + processIdentity + "|" + DeviceTopology(devices);
+                var apply = appTransitions.NeedsApply(route.Key, signature, route.EnforceRepeatedly);
+                if (apply) {
+                    Run("SoundVolumeView.exe", "/SetAppDefault \"" + route.Target + "\" all \"" + route.Application + "\"");
+                    appTransitions.Applied(route.Key, signature);
+                }
+                for (int i = 0; i < rules.Count; i++)
+                    if (view.ApplicationResults[i].StartsWith("Preference requested") && string.Equals(rules[i].Application, route.Application, StringComparison.OrdinalIgnoreCase) && rules[i].Direction == route.Direction)
+                        view.ApplicationResults[i] = route.EnforceRepeatedly ? "Repeated enforcement enabled" : (apply ? "Preference requested on change" : "Windows manages saved preference");
             }
         }
 

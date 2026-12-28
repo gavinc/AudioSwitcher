@@ -23,11 +23,11 @@ namespace FortyOne.AudioSwitcher
             Dock = DockStyle.Fill; Padding = new Padding(12);
             var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 3 };
             layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 88));
+            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 100));
             layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
             layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 52));
             layout.Controls.Add(new Label { AutoSize = false, Dock = DockStyle.Fill, Padding = new Padding(0, 0, 0, 12),
-                Text = "Per-application preferences. First matching rule wins for each application and direction. Use an executable filename, such as Example.exe. On release, owned preferences return to Windows default. Apps can ignore Windows preferences or need a restart. External processors must already supply working audio. Automatic routing controls both tabs." }, 0, 0);
+                Text = "Per-application preferences. First matching rule wins for each application and direction. Use an executable filename, such as Example.exe. On release, owned preferences return to Windows default. Apps can ignore Windows preferences or need a restart. External processors must already supply working audio. Routes apply on changes. Keep enforcing repeats app preferences every check and may override manual choices. Automatic routing controls both tabs." }, 0, 0);
             grid.Dock = DockStyle.Fill; grid.AllowUserToAddRows = false; grid.AllowUserToDeleteRows = false;
             grid.RowHeadersVisible = false; grid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
             grid.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
@@ -40,6 +40,7 @@ namespace FortyOne.AudioSwitcher
             grid.Columns.Add(new DataGridViewComboBoxColumn { Name = "Direction", HeaderText = "Direction", DataSource = new[] { "Capture", "Render" }, FillWeight = 65 });
             grid.Columns.Add(new DataGridViewComboBoxColumn { Name = "Device", HeaderText = "Device", FillWeight = 180, DropDownWidth = 500 });
             grid.Columns.Add(new DataGridViewCheckBoxColumn { Name = "DuringSteam", HeaderText = "Keep during Steam", FillWeight = 65 });
+            grid.Columns.Add(new DataGridViewCheckBoxColumn { Name = "EnforceRepeatedly", HeaderText = "Keep enforcing", FillWeight = 65 });
             grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Result", HeaderText = "Live result", ReadOnly = true, FillWeight = 100 });
             foreach (DataGridViewColumn column in grid.Columns) column.SortMode = DataGridViewColumnSortMode.NotSortable;
             grid.CurrentCellDirtyStateChanged += (s,e) => { if (grid.IsCurrentCellDirty) grid.CommitEdit(DataGridViewDataErrorContexts.Commit); };
@@ -47,7 +48,7 @@ namespace FortyOne.AudioSwitcher
             grid.DataError += (s,e) => { e.ThrowException = false; status.Text = "Choose a listed device"; };
             layout.Controls.Add(grid, 0, 1);
             var buttons = new FlowLayoutPanel { Dock = DockStyle.Fill, WrapContents = false, Padding = new Padding(0, 8, 0, 0) };
-            AddButton(buttons, "Add rule", () => { grid.Rows.Add(false, "New application rule", "Example.exe", "Devices available", "Capture", null, true, "Choose device"); });
+            AddButton(buttons, "Add rule", () => { grid.Rows.Add(false, "New application rule", "Example.exe", "Devices available", "Capture", null, true, false, "Choose device"); });
             AddButton(buttons, "Remove rule", () => { if (grid.CurrentRow != null) grid.Rows.Remove(grid.CurrentRow); dirty = true; status.Text = "Unsaved changes"; });
             AddButton(buttons, "Move up", () => MoveRule(-1)); AddButton(buttons, "Move down", () => MoveRule(1));
             AddButton(buttons, "Save rules", Save); AddButton(buttons, "Discard edits", () => LoadRules(saved));
@@ -67,7 +68,7 @@ namespace FortyOne.AudioSwitcher
         {
             saved = Clone(rules ?? new List<ApplicationRoutingRule>()); loading = true; grid.Rows.Clear();
             Choices(saved.Select(r => r.Device));
-            foreach (var r in saved) grid.Rows.Add(r.Enabled, r.Name, r.Application, r.Condition, r.Direction, r.Device, r.DuringSteam, "Checking…");
+            foreach (var r in saved) grid.Rows.Add(r.Enabled, r.Name, r.Application, r.Condition, r.Direction, r.Device, r.DuringSteam, r.EnforceRepeatedly, "Checking…");
             loading = false; dirty = false; status.Text = "Rules saved";
         }
         private void MoveRule(int offset)
@@ -83,7 +84,7 @@ namespace FortyOne.AudioSwitcher
             grid.EndEdit();
             var rules = grid.Rows.Cast<DataGridViewRow>().Select(r => new ApplicationRoutingRule {
                 Enabled = Convert.ToBoolean(r.Cells[0].Value), Name = Convert.ToString(r.Cells[1].Value), Application = Convert.ToString(r.Cells[2].Value),
-                Condition = Convert.ToString(r.Cells[3].Value), Direction = Convert.ToString(r.Cells[4].Value), Device = Convert.ToString(r.Cells[5].Value), DuringSteam = Convert.ToBoolean(r.Cells[6].Value)
+                Condition = Convert.ToString(r.Cells[3].Value), Direction = Convert.ToString(r.Cells[4].Value), Device = Convert.ToString(r.Cells[5].Value), DuringSteam = Convert.ToBoolean(r.Cells[6].Value), EnforceRepeatedly = Convert.ToBoolean(r.Cells[7].Value)
             }).ToList();
             if (rules.Any(r => string.IsNullOrWhiteSpace(r.Name) || !ApplicationRouting.ValidApplication(r.Application) || string.IsNullOrEmpty(r.Device)))
             { MessageBox.Show(this, "Name each rule, enter an executable filename without a path, and choose a device."); return; }
@@ -96,7 +97,7 @@ namespace FortyOne.AudioSwitcher
                 if (IsDisposed) return; loading = true;
                 playback = view.PlaybackDevices; microphones = view.MicrophoneDevices;
                 Choices(playback.Concat(microphones));
-                for (int i = 0; i < grid.Rows.Count; i++) grid.Rows[i].Cells[7].Value = dirty ? "Save to evaluate" : (i < view.ApplicationResults.Count ? view.ApplicationResults[i] : "Paused");
+                for (int i = 0; i < grid.Rows.Count; i++) grid.Rows[i].Cells[8].Value = dirty ? "Save to evaluate" : (i < view.ApplicationResults.Count ? view.ApplicationResults[i] : "Paused");
                 loading = false;
             }));
         }

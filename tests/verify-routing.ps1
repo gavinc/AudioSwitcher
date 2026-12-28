@@ -136,3 +136,34 @@ $previous.Application='steam.exe'
 Assert-Result ($release.Invoke($null,@($previous,$emptyRoutes.PSObject.BaseObject,$appRules.PSObject.BaseObject,$true))) $false 'Ownership cleanup also leaves active Steam applications untouched'
 $reloadedOwner=$json.Deserialize($json.Serialize($previous),$routeType)
 Assert-Result $reloadedOwner.Key 'steam.exe|Capture' 'Owned app identity survives process restarts for deferred cleanup'
+
+# Successful writes are gated by routing intent and process/device identity, never by observed defaults.
+$trackerType=$assembly.GetType('FortyOne.AudioSwitcher.RoutingTransitionTracker')
+$instanceFlags=[Reflection.BindingFlags]'Instance,NonPublic'
+$tracker=[Activator]::CreateInstance($trackerType,$true)
+$needs=$trackerType.GetMethod('NeedsApply',$instanceFlags)
+$applied=$trackerType.GetMethod('Applied',$instanceFlags)
+$forget=$trackerType.GetMethod('Forget',$instanceFlags)
+$retain=$trackerType.GetMethod('Retain',$instanceFlags)
+$clear=$trackerType.GetMethod('Clear',$instanceFlags)
+Assert-Result ($needs.Invoke($tracker,@('example.exe|Capture','target1|pid1|topology1',$false))) $true 'First matching app session requests a preference'
+# Simulate failure: no acknowledgement, so next check is eligible to retry.
+Assert-Result ($needs.Invoke($tracker,@('example.exe|Capture','target1|pid1|topology1',$false))) $true 'Failed preference write is not marked successful'
+[void]$applied.Invoke($tracker,@('example.exe|Capture','target1|pid1|topology1'))
+$writeCount=0
+1..100 | ForEach-Object { if($needs.Invoke($tracker,@('example.exe|Capture','target1|pid1|topology1',$false))){$writeCount++} }
+Assert-Result $writeCount 0 'One hundred unchanged checks make no repeated preference writes'
+Assert-Result ($needs.Invoke($tracker,@('EXAMPLE.EXE|Capture','target1|pid1|topology1',$false))) $false 'Application key casing does not trigger another write'
+Assert-Result ($needs.Invoke($tracker,@('example.exe|Capture','target1|pid2|topology1',$false))) $true 'App process restart applies preference again'
+Assert-Result ($needs.Invoke($tracker,@('example.exe|Capture','target2|pid1|topology1',$false))) $true 'Selected endpoint change applies preference again'
+Assert-Result ($needs.Invoke($tracker,@('example.exe|Capture','target1|pid1|topology2',$false))) $true 'Device availability change applies preference again'
+Assert-Result ($needs.Invoke($tracker,@('example.exe|Capture','target1|pid1|topology1',$true))) $true 'Repeated enforcement only bypasses the gate when explicitly requested'
+Assert-Result ($needs.Invoke($tracker,@('example.exe|Render','target1|pid1|topology1',$false))) $true 'Input and output transitions are independent'
+[void]$forget.Invoke($tracker,@('example.exe|Capture'))
+Assert-Result ($needs.Invoke($tracker,@('example.exe|Capture','target1|pid1|topology1',$false))) $true 'App closure or rule release permits a fresh application on return'
+[void]$applied.Invoke($tracker,@('defaults','output|input|devices|policy'))
+Assert-Result ($needs.Invoke($tracker,@('defaults','output|input|devices|policy',$false))) $false 'Observed manual defaults do not trigger reapplication of unchanged policy'
+[void]$clear.Invoke($tracker,@())
+Assert-Result ($needs.Invoke($tracker,@('defaults','output|input|devices|policy',$false))) $true 'Resume after Steam or explicit pause applies the current policy once'
+Assert-Result ([Activator]::CreateInstance($appType).EnforceRepeatedly) $false 'New app rules cooperate with Windows by default'
+Assert-Result ($json.Deserialize($appFixture,$appRulesType)[0].EnforceRepeatedly) $false 'Existing saved app rules migrate without repeated enforcement'
