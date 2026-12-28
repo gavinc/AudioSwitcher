@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -62,11 +62,13 @@ namespace FortyOne.AudioSwitcher
         private int _konamiIndex = 0;
         private AudioSwitcherVersionInfo _retrievedVersion;
         private bool _updateAvailable;
+        private RoutingController routingController;
         public bool DisableHotKeyFunction = false;
 
         public AudioSwitcher()
         {
             InitializeComponent();
+
             HandleCreated += AudioSwitcher_HandleCreated;
 
             try
@@ -85,6 +87,8 @@ namespace FortyOne.AudioSwitcher
             _originalTrayIcon = new Icon(notifyIcon1.Icon, 32, 32);
 
             LoadSettings();
+            Text = "Audio Switcher - Routing";
+            MinimumSize = new Size(780, 520);
 
             AudioDeviceManager.Controller.AudioDeviceChanged.Subscribe(AudioDeviceManager_AudioDeviceChanged);
 
@@ -100,6 +104,29 @@ namespace FortyOne.AudioSwitcher
         public static AudioSwitcher Instance
         {
             get { return _instance ?? (_instance = new AudioSwitcher()); }
+        }
+
+        protected override void WndProc(ref Message message)
+        {
+            if (message.Msg == 0x8011)
+            {
+                Show();
+                WindowState = FormWindowState.Normal;
+                if (routingController != null) routingController.ShowEditor(tabControl1);
+                FitRoutingWindow();
+                BringToFront();
+                SetForegroundWindow(Handle);
+                return;
+            }
+            base.WndProc(ref message);
+        }
+
+        private void FitRoutingWindow()
+        {
+            var area = Screen.FromControl(this).WorkingArea;
+            MinimumSize = new Size(Math.Min(MinimumSize.Width, area.Width), Math.Min(MinimumSize.Height, area.Height));
+            Size = new Size(Math.Min(Width, area.Width), Math.Min(Height, area.Height));
+            Location = new Point(Math.Max(area.Left, Math.Min(Left, area.Right - Width)), Math.Max(area.Top, Math.Min(Top, area.Bottom - Height)));
         }
 
         private IDevice SelectedPlaybackDevice
@@ -229,6 +256,7 @@ namespace FortyOne.AudioSwitcher
 
         private async void Form_Load()
         {
+            if (routingController == null) routingController = new RoutingController(tabControl1);
             var icon = Icon.ExtractAssociatedIcon(Environment.ExpandEnvironmentVariables("%windir%\\system32\\control.exe"));
 
             if (icon != null)
@@ -1480,3 +1508,4 @@ namespace FortyOne.AudioSwitcher
 		}
 	}
 }
+
