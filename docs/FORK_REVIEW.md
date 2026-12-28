@@ -52,7 +52,7 @@ Its SDK project and release workflow are useful modernization references. The pr
 - VD detection uses observed streaming ports and needs a provider boundary and compatibility tests.
 - Steam suspension uses client processes and the host streaming log. Unusual layouts need testing.
 - Broadcast source selection supports version 1.4 native controls. Later versions need separate adapters.
-- Bigscreen-specific routing and VoiceMeeter automation have been removed from the generic branch. External processed endpoints remain selectable. See [integration boundaries](INTEGRATIONS.md).
+- Bigscreen-specific routing and VoiceMeeter automation have been replaced by generic application preferences without a mixer dependency. External processed endpoints remain selectable. See [integration boundaries](INTEGRATIONS.md).
 - Duplicate device labels need stable IDs and unambiguous fallback matching.
 - The legacy endpoint library remains a prerelease dependency and needs an isolated replacement evaluation.
 

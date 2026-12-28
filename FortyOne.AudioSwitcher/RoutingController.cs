@@ -16,9 +16,10 @@ namespace FortyOne.AudioSwitcher
     internal sealed class RoutingSettings
     {
         public bool Enabled = false;
-        public bool PauseForSteam = false;
+        public bool PauseForSteam = true;
         public bool UseBroadcast = false;
         public List<RoutingRule> Rules = RoutingRule.Defaults();
+        public List<ApplicationRoutingRule> ApplicationRules = new List<ApplicationRoutingRule>();
     }
 
     internal sealed class RoutingController
@@ -27,6 +28,9 @@ namespace FortyOne.AudioSwitcher
         private readonly string settingsPath = Path.Combine(Program.AppDataDirectory, "Routing.json");
         private readonly JavaScriptSerializer json = new JavaScriptSerializer();
         private readonly RoutingPanel panel;
+        private readonly ApplicationRoutingPanel applicationPanel;
+        private readonly string ownershipPath = Path.Combine(Program.AppDataDirectory, "ApplicationRouting.owned.json");
+        private List<ApplicationRoute> owned = new List<ApplicationRoute>();
         private readonly TabPage page;
         private readonly object settingsLock = new object();
         private readonly System.Threading.Timer timer;
@@ -40,9 +44,22 @@ namespace FortyOne.AudioSwitcher
             settings = File.Exists(settingsPath)
                 ? json.Deserialize<RoutingSettings>(File.ReadAllText(settingsPath)) : new RoutingSettings();
             if (settings.Rules == null || settings.Rules.Count == 0) settings.Rules = RoutingRule.Defaults();
+            if (settings.ApplicationRules == null) settings.ApplicationRules = new List<ApplicationRoutingRule>();
+            if (File.Exists(ownershipPath)) owned = json.Deserialize<List<ApplicationRoute>>(File.ReadAllText(ownershipPath));
             SaveSettings(settings);
             page = new TabPage("Routing") { AutoScroll = true };
-            panel = new RoutingPanel(settings, SaveSettings);
+            panel = new RoutingPanel(settings, next => {
+                lock (settingsLock) { next.ApplicationRules = settings.ApplicationRules; SaveSettings(next); }
+            });
+            var appPage = new TabPage("Application routing");
+            applicationPanel = new ApplicationRoutingPanel(settings.ApplicationRules, rules => {
+                lock (settingsLock) {
+                    var next = json.Deserialize<RoutingSettings>(json.Serialize(settings));
+                    next.ApplicationRules = rules; SaveSettings(next);
+                }
+            });
+            appPage.Controls.Add(applicationPanel);
+            tabs.TabPages.Add(appPage);
             page.Controls.Add(panel);
             tabs.TabPages.Insert(0, page);
             tabs.SelectedTab = page;
@@ -86,13 +103,14 @@ namespace FortyOne.AudioSwitcher
 
         private void Report(RoutingView view)
         {
-            var message = view.Summary + " " + view.Devices;
+            var message = view.Summary + " " + view.Devices + " Apps: " + string.Join("; ", view.ApplicationResults);
             if (message != lastStatus)
             {
                 File.AppendAllText(Path.Combine(Program.AppDataDirectory, "Routing.log"), DateTime.Now.ToString("s") + " " + message.Replace(Environment.NewLine, " | ") + Environment.NewLine);
                 lastStatus = message;
             }
             panel.UpdateRouting(view);
+            applicationPanel.UpdateRouting(view);
         }
 
         private List<Dictionary<string, string>> ReadAudio()
@@ -112,6 +130,8 @@ namespace FortyOne.AudioSwitcher
                 MicrophoneDevices = allDevices.Where(row => Value(row, "Direction") == "Capture").Select(DeviceLabel).Distinct().ToList(),
                 Detection = "VD session " + (vd ? "connected" : "disconnected") + " · Steam stream " + (steam ? "active" : "inactive") + " · Checked " + DateTime.Now.ToString("HH:mm:ss")
             };
+            if (current.Enabled) ApplyApplications(current.ApplicationRules, activeDevices, vd, steam, view);
+            else view.ApplicationResults = current.ApplicationRules.Select(r => "Automatic routing paused").ToList();
             var chosen = ChooseRule(current.Rules, activeDevices, vd, view.RuleResults);
             if (!current.Enabled || ShouldYieldToSteam(current.PauseForSteam, steam))
             {
@@ -147,6 +167,48 @@ namespace FortyOne.AudioSwitcher
             view.Summary = "Using rule " + (chosen + 1) + " — " + rule.Name;
             view.Devices = DescribeDefaults(allDevices) + Environment.NewLine + processing;
             return view;
+        }
+
+        private void SaveOwnership()
+        {
+            var temporary = ownershipPath + ".tmp";
+            File.WriteAllText(temporary, json.Serialize(owned));
+            if (File.Exists(ownershipPath)) File.Replace(temporary, ownershipPath, ownershipPath + ".bak");
+            else File.Move(temporary, ownershipPath);
+        }
+
+        private static bool Running(string application)
+        {
+            var processes = Process.GetProcessesByName(Path.GetFileNameWithoutExtension(application));
+            var running = processes.Length != 0;
+            foreach (var process in processes) process.Dispose();
+            return running;
+        }
+
+        private void ApplyApplications(List<ApplicationRoutingRule> rules, List<Dictionary<string, string>> devices, bool vd, bool steam, RoutingView view)
+        {
+            var desired = ApplicationRouting.Plan(rules, devices, vd, steam, view.ApplicationResults);
+            foreach (var previous in owned.ToList())
+            {
+                if (!ApplicationRouting.ValidApplication(previous.Application) || (previous.Direction != "Capture" && previous.Direction != "Render"))
+                    throw new InvalidOperationException("Invalid application ownership record.");
+                if (!ApplicationRouting.ShouldRelease(previous, desired, rules, steam)) continue;
+                if (!Running(previous.Application)) continue; // retain ownership until a restart permits cleanup
+                Run("SoundVolumeView.exe", "/SetAppDefault " + (previous.Direction == "Capture" ? "DefaultCaptureDevice" : "DefaultRenderDevice") + " all \"" + previous.Application + "\"");
+                owned.Remove(previous); SaveOwnership();
+            }
+            foreach (var route in desired)
+            {
+                if (!Running(route.Application))
+                {
+                    for (int i = 0; i < rules.Count; i++)
+                        if (view.ApplicationResults[i].StartsWith("Preference requested") && string.Equals(rules[i].Application, route.Application, StringComparison.OrdinalIgnoreCase) && rules[i].Direction == route.Direction)
+                            view.ApplicationResults[i] = "Waiting for application";
+                    continue;
+                }
+                if (!owned.Any(r => r.Key == route.Key)) { owned.Add(route); SaveOwnership(); }
+                Run("SoundVolumeView.exe", "/SetAppDefault \"" + route.Target + "\" all \"" + route.Application + "\"");
+            }
         }
 
         internal static bool ShouldYieldToSteam(bool enabled, bool streaming)

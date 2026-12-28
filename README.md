@@ -34,3 +34,15 @@ See [integration boundaries](docs/INTEGRATIONS.md) for supported behavior, limit
 [Fork review and integration plan](docs/FORK_REVIEW.md) records source comparisons, candidate improvements, and current limitations. The running local prototype has passed user-confirmed Buds and VD transition tests. Broader compatibility, reboot, and generic installation coverage remain release work.
 
 This branch is a development foundation. It retains upstream's Microsoft Public License. See [LICENSE](LICENSE), the [original README](docs/UPSTREAM_README.md), and Git history for upstream attribution.
+
+## Application routing
+
+The Application routing tab supports ordered preferences for any executable filename. Add a rule, choose Capture (microphone) or Render (playback), choose an existing endpoint and condition, then save. Input and output have separate priority for each application. Automatic routing controls both tabs.
+
+Keep during Steam lets unrelated app rules remain active while Remote Play owns Windows defaults. Steam's own applications are protected during streaming. New installations enable the Windows-default yield policy by default.
+
+A matching running app receives its preference on each routing check, including after a process restart. If a rule stops matching, is removed, or loses its device, AudioSwitcher returns its owned preference to Windows default. Ownership is recorded in ApplicationRouting.owned.json before writing the preference, allowing cleanup after an AudioSwitcher restart. If the app is closed, cleanup waits until it runs again. Pausing Automatic routing freezes all changes, including cleanup.
+
+Release returns to Windows default rather than restoring an unknown prior custom preference. Apps that select a device internally may ignore the Windows preference or require a restart. Command success does not prove audible capture. Status reports preference requests rather than claiming audio was verified.
+
+For example, configure Bigscreen.exe, VD connected, Capture, your processed microphone endpoint. The processor is configured independently. SoundVolumeView supplies the documented preference and default-reset operations: https://www.nirsoft.net/utils/sound_volume_view.html

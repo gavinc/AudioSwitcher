@@ -76,3 +76,63 @@ $results.Clear()
 Assert-Result ($choose.Invoke($null,@($roundTrip.PSObject.BaseObject,$devices.PSObject.BaseObject,$true,$results.PSObject.BaseObject))) 0 'Saved user priority is honoured'
 Assert-Result $roundTrip[0].Name 'Speakerphone' 'Rule order persists through settings serialization'
 
+
+# Application preferences: selection, independent direction, Steam coexistence and invalid input.
+$appType=$assembly.GetType('FortyOne.AudioSwitcher.ApplicationRoutingRule')
+$appLogic=$assembly.GetType('FortyOne.AudioSwitcher.ApplicationRouting')
+$plan=$appLogic.GetMethod('Plan',$flags)
+$appRulesType=[System.Collections.Generic.List``1].MakeGenericType($appType)
+$appFixture='[{"Enabled":true,"Name":"Processed mic in VR","Application":"Example.exe","Condition":"VD connected","Direction":"Capture","Device":"Microphone (Virtual Desktop Audio)","DuringSteam":true},{"Enabled":true,"Name":"Output","Application":"Example.exe","Condition":"Devices available","Direction":"Render","Device":"Speakers (Virtual Desktop Audio)","DuringSteam":true}]'
+$appRules=$json.Deserialize($appFixture,$appRulesType)
+$devices[0]['Item ID']='output-id'
+$devices[1]['Item ID']='input-id'
+$appResults=New-Object 'System.Collections.Generic.List[string]'
+$routes=$plan.Invoke($null,@($appRules.PSObject.BaseObject,$devices.PSObject.BaseObject,$true,$false,$appResults.PSObject.BaseObject))
+Assert-Result $routes.Count 2 'Application input and output have independent winning rules'
+Assert-Result $routes[0].Target 'input-id' 'Application mic resolves the selected capture endpoint'
+$appResults.Clear()
+$routes=$plan.Invoke($null,@($appRules.PSObject.BaseObject,$devices.PSObject.BaseObject,$false,$false,$appResults.PSObject.BaseObject))
+Assert-Result $routes.Count 1 'VD disconnect releases conditional app mic but keeps unrelated output'
+$appResults.Clear()
+$routes=$plan.Invoke($null,@($appRules.PSObject.BaseObject,$devices.PSObject.BaseObject,$true,$true,$appResults.PSObject.BaseObject))
+Assert-Result $routes.Count 2 'Unrelated application routes can remain active during Steam streaming'
+$appRules[0].DuringSteam=$false
+$appResults.Clear()
+$routes=$plan.Invoke($null,@($appRules.PSObject.BaseObject,$devices.PSObject.BaseObject,$true,$true,$appResults.PSObject.BaseObject))
+Assert-Result $routes.Count 1 'Application rule can explicitly yield during Steam streaming'
+$appRules[0].DuringSteam=$true
+$appRules[0].Application='streaming_client.exe'
+$appResults.Clear()
+$routes=$plan.Invoke($null,@($appRules.PSObject.BaseObject,$devices.PSObject.BaseObject,$true,$true,$appResults.PSObject.BaseObject))
+Assert-Result $routes.Count 1 'Active Steam client routing cannot be overridden by app rules'
+$appRules[0].Application='..\Example.exe'
+$appResults.Clear()
+$routes=$plan.Invoke($null,@($appRules.PSObject.BaseObject,$devices.PSObject.BaseObject,$true,$false,$appResults.PSObject.BaseObject))
+Assert-Result $routes.Count 1 'Executable paths and command-like names are rejected'
+$appRules[0].Application='Example.exe'
+$appRules.Add($appRules[0])
+$appResults.Clear()
+$routes=$plan.Invoke($null,@($appRules.PSObject.BaseObject,$devices.PSObject.BaseObject,$true,$false,$appResults.PSObject.BaseObject))
+Assert-Result $routes.Count 2 'Only the highest priority app rule per direction wins'
+Assert-Result $appResults[2] 'Ready, lower priority' 'Lower priority application rules explain why they do not apply'
+$appRules[0].Device='missing'
+$appResults.Clear()
+$routes=$plan.Invoke($null,@($appRules.PSObject.BaseObject,$devices.PSObject.BaseObject,$true,$false,$appResults.PSObject.BaseObject))
+Assert-Result $routes.Count 1 'Unavailable processed microphone cannot claim an application route'
+Assert-Result $defaults.PauseForSteam $true 'New installations yield Windows defaults to active Steam streaming'
+$appSettings=$json.Deserialize('{"ApplicationRules":'+$appFixture+'}',$settingsType)
+Assert-Result ($json.Deserialize($json.Serialize($appSettings),$settingsType).ApplicationRules.Count) 2 'Application routing rules survive a settings reload'
+$release=$appLogic.GetMethod('ShouldRelease',$flags)
+$routeType=$assembly.GetType('FortyOne.AudioSwitcher.ApplicationRoute')
+$previous=[Activator]::CreateInstance($routeType)
+$previous.Application='Example.exe';$previous.Direction='Capture';$previous.Target='input-id'
+$routeListType=[System.Collections.Generic.List``1].MakeGenericType($routeType)
+$emptyRoutes=[Activator]::CreateInstance($routeListType)
+$appRules[0].DuringSteam=$true
+Assert-Result ($release.Invoke($null,@($previous,$emptyRoutes.PSObject.BaseObject,$appRules.PSObject.BaseObject,$false))) $true 'Disconnect or removed rule releases only a previously owned app preference'
+$appRules[0].DuringSteam=$false
+Assert-Result ($release.Invoke($null,@($previous,$emptyRoutes.PSObject.BaseObject,$appRules.PSObject.BaseObject,$true))) $false 'Yielding app rule does not reset preferences while Steam owns routing'
+$previous.Application='steam.exe'
+Assert-Result ($release.Invoke($null,@($previous,$emptyRoutes.PSObject.BaseObject,$appRules.PSObject.BaseObject,$true))) $false 'Ownership cleanup also leaves active Steam applications untouched'
+$reloadedOwner=$json.Deserialize($json.Serialize($previous),$routeType)
+Assert-Result $reloadedOwner.Key 'steam.exe|Capture' 'Owned app identity survives process restarts for deferred cleanup'
