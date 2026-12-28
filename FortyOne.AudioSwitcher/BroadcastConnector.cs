@@ -8,7 +8,23 @@ using System.Text.RegularExpressions;
 
 namespace FortyOne.AudioSwitcher
 {
-    // Ported from the user's AutoHotkey SetBroadcastMicSource/SelectComboItemContains.
+    // Optional source-selection adapter. This does not process audio itself.
+    internal interface IMicrophoneSourceAdapter
+    {
+        bool TrySelectSource(string sourceLabel);
+    }
+
+    internal sealed class BroadcastSourceAdapter : IMicrophoneSourceAdapter
+    {
+        public bool TrySelectSource(string sourceLabel)
+        {
+            try { return BroadcastConnector.SelectMicrophone(sourceLabel); }
+            catch (TimeoutException) { return false; }
+            catch (System.ComponentModel.Win32Exception) { return false; }
+        }
+    }
+
+    // Version-specific native UI automation, isolated from routing policy.
     internal static class BroadcastConnector
     {
         private delegate bool EnumWindow(IntPtr window, IntPtr parameter);
@@ -75,25 +91,4 @@ namespace FortyOne.AudioSwitcher
         }
     }
 
-    internal static class Mixer
-    {
-        private const string Dll = @"C:\Program Files (x86)\VB\Voicemeeter\VoicemeeterRemote64.dll";
-        [DllImport(Dll)] private static extern int VBVMR_Login();
-        [DllImport(Dll)] private static extern int VBVMR_IsParametersDirty();
-        [DllImport(Dll, CharSet = CharSet.Ansi)] private static extern int VBVMR_SetParameterStringA(string name, string value);
-        private static bool loggedIn;
-
-        public static void Load(string profile)
-        {
-            if (!loggedIn)
-            {
-                if (VBVMR_Login() < 0) throw new InvalidOperationException("Could not connect to Voicemeeter.");
-                loggedIn = true;
-            }
-            VBVMR_IsParametersDirty();
-            if (VBVMR_SetParameterStringA("Command.Load", profile) != 0) throw new InvalidOperationException("Could not load the amplified microphone profile.");
-            Thread.Sleep(1000);
-            VBVMR_IsParametersDirty();
-        }
-    }
 }

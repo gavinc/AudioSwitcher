@@ -18,7 +18,6 @@ namespace FortyOne.AudioSwitcher
         public bool Enabled = false;
         public bool PauseForSteam = false;
         public bool UseBroadcast = false;
-        public bool AmplifyBigscreen = false;
         public List<RoutingRule> Rules = RoutingRule.Defaults();
     }
 
@@ -33,10 +32,7 @@ namespace FortyOne.AudioSwitcher
         private readonly System.Threading.Timer timer;
         private RoutingSettings settings;
         private int busy;
-        private int mixerId;
-        private bool amplified;
-        private bool bigscreenWasRouted;
-        private int normalBigscreenId;
+        private readonly IMicrophoneSourceAdapter broadcast = new BroadcastSourceAdapter();
         private string lastStatus;
 
         public RoutingController(TabControl tabs)
@@ -113,11 +109,11 @@ namespace FortyOne.AudioSwitcher
             var steam = SteamStreaming();
             var view = new RoutingView {
                 PlaybackDevices = allDevices.Where(row => Value(row, "Direction") == "Render").Select(DeviceLabel).Distinct().ToList(),
-                MicrophoneDevices = allDevices.Where(row => Value(row, "Direction") == "Capture" && !Value(row, "Device Name").Contains("NVIDIA Broadcast")).Select(DeviceLabel).Distinct().ToList(),
+                MicrophoneDevices = allDevices.Where(row => Value(row, "Direction") == "Capture").Select(DeviceLabel).Distinct().ToList(),
                 Detection = "VD session " + (vd ? "connected" : "disconnected") + " · Steam stream " + (steam ? "active" : "inactive") + " · Checked " + DateTime.Now.ToString("HH:mm:ss")
             };
             var chosen = ChooseRule(current.Rules, activeDevices, vd, view.RuleResults);
-            if (!current.Enabled || current.PauseForSteam || steam)
+            if (!current.Enabled || ShouldYieldToSteam(current.PauseForSteam, steam))
             {
                 view.Summary = !current.Enabled ? "Automatic routing paused" : "Steam Remote Play controls audio";
                 view.Devices = DescribeDefaults(allDevices);
@@ -135,10 +131,10 @@ namespace FortyOne.AudioSwitcher
             var source = FindDevice(activeDevices, "Capture", rule.Microphone);
             var mic = source;
             var processing = "Direct microphone";
-            if (current.UseBroadcast)
+            if (current.UseBroadcast && Value(source, "Device Name").IndexOf("NVIDIA Broadcast", StringComparison.OrdinalIgnoreCase) < 0)
             {
                 var processed = Device(activeDevices, "Capture", "NVIDIA Broadcast");
-                if (processed != null && BroadcastConnector.SelectMicrophone(DeviceLabel(source)))
+                if (processed != null && broadcast.TrySelectSource(DeviceLabel(source)))
                 {
                     mic = processed;
                     processing = "Mic source " + DeviceLabel(source) + " → NVIDIA Broadcast";
@@ -147,14 +143,14 @@ namespace FortyOne.AudioSwitcher
             }
             var changed = SetDefault(output);
             changed |= SetDefault(mic);
-            var bigscreen = current.AmplifyBigscreen && vd && rule.Condition == "VD connected";
-            RouteBigscreen(activeDevices, rows, bigscreen);
             if (changed) allDevices = ReadAudio().Where(row => Value(row, "Type") == "Device").ToList();
             view.Summary = "Using rule " + (chosen + 1) + " — " + rule.Name;
-            view.Devices = DescribeDefaults(allDevices) + Environment.NewLine + processing +
-                (bigscreen && Process.GetProcessesByName("Bigscreen").Any() ? " · Bigscreen uses amplified B1" : "");
+            view.Devices = DescribeDefaults(allDevices) + Environment.NewLine + processing;
             return view;
         }
+
+        internal static bool ShouldYieldToSteam(bool enabled, bool streaming)
+        { return enabled && streaming; }
 
         internal static int ChooseRule(List<RoutingRule> rules, List<Dictionary<string, string>> activeDevices, bool vd, List<string> results)
         {
@@ -185,42 +181,6 @@ namespace FortyOne.AudioSwitcher
             var input = devices.FirstOrDefault(row => Value(row, "Default") == "Capture");
             return "Windows output  " + (output == null ? "Unavailable" : DeviceLabel(output)) + Environment.NewLine +
                 "Windows input  " + (input == null ? "Unavailable" : DeviceLabel(input));
-        }
-
-        private void RouteBigscreen(List<Dictionary<string, string>> devices, List<Dictionary<string, string>> rows, bool vd)
-        {
-            var running = Process.GetProcessesByName("Bigscreen").FirstOrDefault();
-            if (running == null) { amplified = false; return; }
-            if (!vd)
-            {
-                if (bigscreenWasRouted || normalBigscreenId != running.Id)
-                    Run("SoundVolumeView.exe", "/SetAppDefault DefaultCaptureDevice all Bigscreen.exe");
-                normalBigscreenId = running.Id;
-                bigscreenWasRouted = false;
-                amplified = false;
-                return;
-            }
-            normalBigscreenId = 0;
-            var bus = devices.SingleOrDefault(row => Value(row, "Direction") == "Capture" && Value(row, "Name") == "Voicemeeter Out B1");
-            if (bus == null) throw new InvalidOperationException("Voicemeeter B1 is unavailable.");
-            var mixer = Process.GetProcessesByName("voicemeeterpro").Concat(Process.GetProcessesByName("voicemeeterpro_x64")).FirstOrDefault();
-            var profile = Path.Combine(directory, "bigscreen-amplified-mic.xml");
-            if (mixer == null)
-            {
-                mixer = Process.Start(new ProcessStartInfo(@"C:\Program Files (x86)\VB\Voicemeeter\voicemeeterpro.exe", "-l\"" + profile + "\"") { WindowStyle = ProcessWindowStyle.Hidden });
-                Thread.Sleep(2500);
-            }
-            if (mixerId != mixer.Id || !amplified)
-            {
-                Mixer.Load(profile);
-                mixerId = mixer.Id;
-                amplified = true;
-            }
-            var target = Value(bus, "Item ID");
-            var wrongSession = rows.Any(row => Value(row, "Type") == "Application" && Value(row, "Direction") == "Capture" &&
-                Value(row, "Device State") == "Active" && Value(row, "Name").StartsWith("Bigscreen", StringComparison.OrdinalIgnoreCase) && !Value(row, "Item ID").StartsWith(target));
-            if (!bigscreenWasRouted || wrongSession) Run("SoundVolumeView.exe", "/SetAppDefault \"" + target + "\" all Bigscreen.exe");
-            bigscreenWasRouted = true;
         }
 
         private bool SetDefault(Dictionary<string, string> endpoint)

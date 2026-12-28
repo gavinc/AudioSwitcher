@@ -60,9 +60,8 @@ namespace FortyOne.AudioSwitcher
 
             var switches = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Fill, WrapContents = true };
             AddSwitch(switches, "Automatic routing", saved.Enabled, value => saved.Enabled = value);
-            AddSwitch(switches, "Pause for Steam Remote Play", saved.PauseForSteam, value => saved.PauseForSteam = value);
-            AddSwitch(switches, "Process mic with NVIDIA Broadcast", saved.UseBroadcast, value => saved.UseBroadcast = value);
-            AddSwitch(switches, "Amplify Bigscreen mic in VD (+9 dB)", saved.AmplifyBigscreen, value => saved.AmplifyBigscreen = value);
+            AddSwitch(switches, "Yield during detected Steam Remote Play", saved.PauseForSteam, value => saved.PauseForSteam = value);
+            AddSwitch(switches, "Optional source sync: NVIDIA Broadcast 1.4", saved.UseBroadcast, value => saved.UseBroadcast = value);
             layout.Controls.Add(switches, 0, 0);
 
             var live = new GroupBox { Text = "Current routing", Dock = DockStyle.Fill, Padding = new Padding(10) };

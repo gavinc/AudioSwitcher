@@ -24,12 +24,18 @@ $ruleType=$assembly.GetType('FortyOne.AudioSwitcher.RoutingRule')
 $settingsType=$assembly.GetType('FortyOne.AudioSwitcher.RoutingSettings')
 Add-Type -AssemblyName System.Web.Extensions
 $json=New-Object System.Web.Script.Serialization.JavaScriptSerializer
-$old=$json.Deserialize('{"Enabled":true,"PauseForSteam":false,"UseBroadcast":true}',$settingsType)
+$old=$json.Deserialize('{"Enabled":true,"PauseForSteam":false,"UseBroadcast":true,"AmplifyBigscreen":true}',$settingsType)
 Assert-Result ($old.Rules.Count) 0 'Legacy settings without rules cannot enforce machine-specific devices'
 $defaults=[Activator]::CreateInstance($settingsType)
 Assert-Result $defaults.Enabled $false 'Automatic routing is opt-in for new installations'
 Assert-Result $defaults.UseBroadcast $false 'Broadcast processing is opt-in'
-Assert-Result $defaults.AmplifyBigscreen $false 'Bigscreen amplification is opt-in'
+$yield=$type.GetMethod('ShouldYieldToSteam',$flags)
+Assert-Result ($yield.Invoke($null,@($true,$false))) $false 'Steam policy does not pause an idle session'
+Assert-Result ($yield.Invoke($null,@($true,$true))) $true 'Enabled Steam policy yields during streaming'
+Assert-Result ($yield.Invoke($null,@($false,$true))) $false 'Disabled Steam policy does not override user choice'
+Assert-Result ($null -eq $assembly.GetType('FortyOne.AudioSwitcher.Mixer')) $true 'Generic routing has no VoiceMeeter launcher or API dependency'
+Assert-Result ($null -eq $type.GetMethod('RouteBigscreen',[Reflection.BindingFlags]'Instance,NonPublic')) $true 'Generic routing cannot overwrite Bigscreen preferences'
+Assert-Result ($null -eq $settingsType.GetField('AmplifyBigscreen')) $true 'Legacy amplification setting cannot enable app-specific side effects'
 $fixture='[{"Enabled":true,"Name":"Virtual Desktop","Condition":"VD connected","Playback":"Speakers (Virtual Desktop Audio)","Microphone":"Microphone (Virtual Desktop Audio)"},{"Enabled":true,"Name":"Pixel Buds","Condition":"Devices available","Playback":"Headphones (Sample Buds Stereo)","Microphone":"Echo Cancelling Speakerphone (Sample USB Speakerphone)"},{"Enabled":true,"Name":"Speakerphone","Condition":"Devices available","Playback":"Echo Cancelling Speakerphone (Sample USB Speakerphone)","Microphone":"Echo Cancelling Speakerphone (Sample USB Speakerphone)"}]'
 $listType=$old.Rules.GetType()
 $rules=$json.Deserialize($fixture,$listType)

@@ -33,7 +33,7 @@ Its debounce helper uses a WinForms timer. Use it for UI refreshes while keeping
 
 ## Reloaded findings
 
-Its SDK project and release workflow are useful modernization references. The project targets x86, while our Voicemeeter connector loads a 64-bit DLL. Combined code needs architecture-aware loading or an x64 build.
+Its SDK project and release workflow are useful modernization references. The project targets x86. The earlier local prototype had a 64-bit VoiceMeeter connector, which has since been removed from this generic branch. Check remaining architecture dependencies before changing the build target.
 
 [AppAudioRouter](https://github.com/jrgrafisk/AudioSwitcher_reloaded/blob/0b8c50cbc9be4cff30b8605e9520f3b9fe8578c7/FortyOne.AudioSwitcher/AppAudioRouter.cs) uses an undocumented policy COM interface and HSTRING handling. The force-all method iterates every process. Prefer explicit application rules with ownership-aware restoration, and test COM compatibility and resource lifetimes before adoption.
 
@@ -52,7 +52,7 @@ Its SDK project and release workflow are useful modernization references. The pr
 - VD detection uses observed streaming ports and needs a provider boundary and compatibility tests.
 - Steam suspension uses client processes and the host streaming log. Unusual layouts need testing.
 - Broadcast source selection supports version 1.4 native controls. Later versions need separate adapters.
-- Bigscreen and Voicemeeter still have fixed default paths and require an external local mixer profile.
+- Bigscreen-specific routing and VoiceMeeter automation have been removed from the generic branch. External processed endpoints remain selectable. See [integration boundaries](INTEGRATIONS.md).
 - Duplicate device labels need stable IDs and unambiguous fallback matching.
 - The legacy endpoint library remains a prerelease dependency and needs an isolated replacement evaluation.
 
