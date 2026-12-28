@@ -28,3 +28,7 @@ Keep session detection, routing policy, and microphone source selection separate
 State is polled every five seconds. Successful default-device and app-preference writes are cached by routing intent and relevant device/process identities, not by observed current defaults. An unchanged check makes no preference writes. Manual choices therefore remain until a relevant rule, device, process, or pause/resume transition. An AudioSwitcher restart applies current matching policy once. Failed writes remain eligible for retry.
 
 Each application rule has an optional Keep enforcing checkbox, off by default. Only that explicit option repeats an unchanged application preference. App process identity includes start time to handle PID reuse. Returning from Steam yielding invalidates the relevant cached intent so the active policy applies once. Broadcast native UI source selection is likewise attempted on source/endpoint/process transitions rather than clicking its controls every check.
+
+## Internal Windows adapter
+
+Routing no longer launches an external audio utility. WindowsAudioAdapter handles endpoint enumeration and default selection, plus per-application input/output preferences. Per-app readback verifies each write/reset. An app without a Windows audio identity remains pending and is retried; a failed write is never recorded as a successful transition. App-policy errors do not prevent ordinary Windows-default rules from running. See [Windows audio implementation](WINDOWS_AUDIO.md) for ABI sources, platform coverage, tests, and private-interface limits.

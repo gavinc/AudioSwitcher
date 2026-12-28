@@ -14,7 +14,9 @@ jobs:
           dotnet-version: 8.0.x
       - run: dotnet build FortyOne.AudioSwitcher.sln -c Release --nologo
       - shell: powershell
-        run: .\tests\verify-routing.ps1
+        run: |
+          .\tests\verify-routing.ps1
+          .\tests\verify-windows-audio.ps1
       - uses: actions/upload-artifact@v4
         with:
           name: AudioSwitcher-development

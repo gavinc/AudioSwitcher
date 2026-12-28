@@ -25,6 +25,7 @@ namespace FortyOne.AudioSwitcher
         public string Summary;
         public string Devices;
         public string Detection;
+        public string ApplicationNotice;
         public List<string> ApplicationResults = new List<string>();
         public List<string> RuleResults = new List<string>();
         public List<string> PlaybackDevices = new List<string>();

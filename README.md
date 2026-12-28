@@ -10,12 +10,13 @@ On Windows with the .NET 8 SDK and .NET Framework 4.8 targeting support:
 
     dotnet build FortyOne.AudioSwitcher.sln -c Release
     powershell -NoProfile -ExecutionPolicy Bypass -File tests\verify-routing.ps1
+    powershell -NoProfile -ExecutionPolicy Bypass -File tests\verify-windows-audio.ps1
 
 The executable and managed dependencies are written to FortyOne.AudioSwitcher/bin/Release/net48.
 
-The current routing adapter also requires the unmodified SoundVolumeView.exe beside AudioSwitcher. Obtain it from [NirSoft](https://www.nirsoft.net/utils/sound_volume_view.html). It is not bundled in this repository.
+Routing uses the internal Windows audio adapter. No separately downloaded audio utility is required. Endpoint enumeration uses documented Core Audio APIs; changing defaults and per-app preferences uses isolated private Windows policy interfaces. See [Windows audio compatibility and live tests](docs/WINDOWS_AUDIO.md) for platform coverage and limitations.
 
-AudioSwitcher does not require VoiceMeeter, launch a mixer, load gain profiles, or change Bigscreen preferences. Select any existing processed microphone endpoint in a rule if you want to use an external processor. AudioSwitcher switches devices; it does not amplify or translate audio.
+AudioSwitcher does not require VoiceMeeter, launch a mixer, or load gain profiles. Bigscreen can use the same generic application rules as any other executable. Select any existing processed microphone endpoint in a rule if you want to use an external processor. AudioSwitcher switches devices; it does not amplify or translate audio.
 
 The optional NVIDIA Broadcast source adapter supports version 1.4 native controls. It synchronizes the selected physical source in an already running Broadcast instance; Broadcast performs the processing. Unsupported versions or failed control access fall back to the direct source with a visible status. Broadcast endpoints also remain selectable normally without this adapter.
 
@@ -45,4 +46,4 @@ A matching running app receives its preference once when its rule, process ident
 
 Release returns to Windows default rather than restoring an unknown prior custom preference. Apps that select a device internally may ignore the Windows preference or require a restart. The optional Keep enforcing checkbox repeats a specific app preference on every check for applications that override it. It is off by default, including when loading old settings. Windows defaults and Broadcast source synchronization also use transition-based writes. Command success does not prove audible capture. Status reports preference requests rather than claiming audio was verified.
 
-For example, configure Bigscreen.exe, VD connected, Capture, your processed microphone endpoint. The processor is configured independently. SoundVolumeView supplies the documented preference and default-reset operations: https://www.nirsoft.net/utils/sound_volume_view.html
+For example, configure Bigscreen.exe, VD connected, Capture, your processed microphone endpoint. The processor is configured independently. The internal adapter sets and verifies the Windows preference and resets the selected app direction to system default when the rule releases it. Windows may need the application to open an audio session first; the rule waits and retries until then.
