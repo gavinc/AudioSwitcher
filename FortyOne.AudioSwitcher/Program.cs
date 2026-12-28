@@ -9,6 +9,11 @@ namespace FortyOne.AudioSwitcher
 {
     internal static class Program
     {
+        private static System.Threading.Mutex instanceMutex;
+        [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+        private static extern IntPtr FindWindow(string className, string title);
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        private static extern bool PostMessage(IntPtr window, uint message, IntPtr wParam, IntPtr lParam);
 
         public static string AppDataDirectory { get; private set; }
 
@@ -20,6 +25,14 @@ namespace FortyOne.AudioSwitcher
         [STAThread]
         private static void Main()
         {
+            bool firstInstance;
+            instanceMutex = new System.Threading.Mutex(true, "Local\\AudioSwitcher.Routing", out firstInstance);
+            if (!firstInstance)
+            {
+                var window = FindWindow(null, "Audio Switcher - Routing");
+                if (window != IntPtr.Zero) PostMessage(window, 0x8011, IntPtr.Zero, IntPtr.Zero);
+                return;
+            }
             Application.ThreadException += WinFormExceptionHandler.OnThreadException;
             AppDomain.CurrentDomain.UnhandledException += WinFormExceptionHandler.OnUnhandledCLRException;
             Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
