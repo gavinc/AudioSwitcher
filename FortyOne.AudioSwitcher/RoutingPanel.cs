@@ -64,6 +64,7 @@ namespace FortyOne.AudioSwitcher
             AddSwitch(switches, "Automatic routing", saved.Enabled, value => saved.Enabled = value);
             AddSwitch(switches, "Yield during detected Steam Remote Play", saved.PauseForSteam, value => saved.PauseForSteam = value);
             AddSwitch(switches, "Optional source sync: NVIDIA Broadcast 1.4", saved.UseBroadcast, value => saved.UseBroadcast = value);
+            AddSwitch(switches, "Keep Windows defaults on matched rule", saved.KeepDefaultsOnRule, value => saved.KeepDefaultsOnRule = value);
             layout.Controls.Add(switches, 0, 0);
 
             var live = new GroupBox { Text = "Current routing", Dock = DockStyle.Fill, Padding = new Padding(10) };

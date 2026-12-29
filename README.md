@@ -47,3 +47,9 @@ A matching running app receives its preference once when its rule, process ident
 Release returns to Windows default rather than restoring an unknown prior custom preference. Apps that select a device internally may ignore the Windows preference or require a restart. The optional Keep enforcing checkbox repeats a specific app preference on every check for applications that override it. It is off by default, including when loading old settings. Windows defaults and Broadcast source synchronization also use transition-based writes. Command success does not prove audible capture. Status reports preference requests rather than claiming audio was verified.
 
 For example, configure Bigscreen.exe, VD connected, Capture, your processed microphone endpoint. The processor is configured independently. The internal adapter sets and verifies the Windows preference and resets the selected app direction to system default when the rule releases it. Windows may need the application to open an audio session first; the rule waits and retries until then.
+
+## Keeping Windows defaults on a rule
+
+The Routing tab has a separate Keep Windows defaults on matched rule checkbox. When enabled, a mismatch in any of the three input/output default roles is repaired on the next check, even if the winning rule and available endpoints have not changed. Checks whose defaults already match make no writes. This is useful when another app or Windows changes defaults after a device transition.
+
+It remains off for generic installations, preserving handoff behavior. In handoff mode, an external/manual default choice is retained until a routing transition; the live result explicitly explains a mismatch. With keep-rule mode on, manual default changes are also corrected: turn the option or Automatic routing off to keep a manual selection. Steam Remote Play yielding still takes priority. Per-app Keep enforcing remains a separate option.

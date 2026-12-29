@@ -18,6 +18,7 @@ namespace FortyOne.AudioSwitcher
         public bool Enabled = false;
         public bool PauseForSteam = true;
         public bool UseBroadcast = false;
+        public bool KeepDefaultsOnRule = false;
         public List<RoutingRule> Rules = RoutingRule.Defaults();
         public List<ApplicationRoutingRule> ApplicationRules = new List<ApplicationRoutingRule>();
     }
@@ -176,15 +177,18 @@ namespace FortyOne.AudioSwitcher
             }
             else broadcastTransitions.Clear();
             var changed = false;
-            var defaultSignature = Value(output, "Item ID") + "|" + Value(mic, "Item ID") + "|" + DeviceTopology(activeDevices) + "|" + json.Serialize(rule) + "|" + chosen + "|" + current.UseBroadcast;
-            var applyDefaults = defaultTransitions.NeedsApply("defaults", defaultSignature, false);
+            var defaultSignature = Value(output, "Item ID") + "|" + Value(mic, "Item ID") + "|" + DeviceTopology(activeDevices) + "|" + json.Serialize(rule) + "|" + chosen + "|" + current.UseBroadcast + "|" + current.KeepDefaultsOnRule;
+            var defaultsMatch = DefaultRolesMatch(output) && DefaultRolesMatch(mic);
+            var applyDefaults = ShouldApplyDefaults(defaultTransitions.NeedsApply("defaults", defaultSignature, false), current.KeepDefaultsOnRule, defaultsMatch);
             if (applyDefaults) {
                 changed = SetDefault(output);
                 changed |= SetDefault(mic);
                 defaultTransitions.Applied("defaults", defaultSignature);
             }
             if (changed) allDevices = ReadAudio().Where(row => Value(row, "Type") == "Device").ToList();
-            view.RuleResults[chosen] = applyDefaults ? "Applied on change" : "Windows manages defaults";
+            view.RuleResults[chosen] = current.KeepDefaultsOnRule
+                ? (changed ? "Restored matched rule" : "Defaults match rule")
+                : (applyDefaults ? "Applied on change" : (defaultsMatch ? "Windows manages defaults" : "Other default retained; keep-rule mode is off"));
             view.Summary = "Selected rule " + (chosen + 1) + " — " + rule.Name;
             view.Devices = DescribeDefaults(allDevices) + Environment.NewLine + processing + (string.IsNullOrEmpty(view.ApplicationNotice) ? "" : Environment.NewLine + "App routing: " + view.ApplicationNotice);
             return view;
@@ -299,10 +303,19 @@ namespace FortyOne.AudioSwitcher
                 "Windows input  " + (input == null ? "Unavailable" : DeviceLabel(input));
         }
 
-        private bool SetDefault(Dictionary<string, string> endpoint)
+        internal static bool ShouldApplyDefaults(bool transition, bool keepOnRule, bool matches)
+        { return transition || (keepOnRule && !matches); }
+
+        internal static bool DefaultRolesMatch(Dictionary<string, string> endpoint)
         {
             var direction = Value(endpoint, "Direction");
-            if (Value(endpoint, "Default") != direction || Value(endpoint, "Default Multimedia") != direction || Value(endpoint, "Default Communications") != direction)
+            return (direction == "Capture" || direction == "Render") && Value(endpoint, "Default") == direction &&
+                Value(endpoint, "Default Multimedia") == direction && Value(endpoint, "Default Communications") == direction;
+        }
+
+        private bool SetDefault(Dictionary<string, string> endpoint)
+        {
+            if (!DefaultRolesMatch(endpoint))
             {
                 audio.SetDefault(Value(endpoint, "Item ID"));
                 return true;
