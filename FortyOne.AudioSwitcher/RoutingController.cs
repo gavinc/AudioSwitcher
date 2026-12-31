@@ -18,6 +18,7 @@ namespace FortyOne.AudioSwitcher
         public bool Enabled = false;
         public bool PauseForSteam = true;
         public bool UseBroadcast = false;
+        public bool KeepDefaultsOnRule = false;
         public List<RoutingRule> Rules = RoutingRule.Defaults();
         public List<ApplicationRoutingRule> ApplicationRules = new List<ApplicationRoutingRule>();
     }
@@ -32,6 +33,7 @@ namespace FortyOne.AudioSwitcher
         private readonly string ownershipPath = Path.Combine(Program.AppDataDirectory, "ApplicationRouting.owned.json");
         private List<ApplicationRoute> owned = new List<ApplicationRoute>();
         private readonly TabPage page;
+        private readonly TabPage applicationPage;
         private readonly object settingsLock = new object();
         private readonly System.Threading.Timer timer;
         private RoutingSettings settings;
@@ -43,6 +45,7 @@ namespace FortyOne.AudioSwitcher
         private readonly RoutingTransitionTracker appTransitions = new RoutingTransitionTracker();
         private readonly RoutingTransitionTracker broadcastTransitions = new RoutingTransitionTracker();
         private bool broadcastReady;
+        private List<string> lastMicrophoneApps = new List<string>();
 
         public RoutingController(TabControl tabs)
         {
@@ -52,19 +55,20 @@ namespace FortyOne.AudioSwitcher
             if (settings.ApplicationRules == null) settings.ApplicationRules = new List<ApplicationRoutingRule>();
             if (File.Exists(ownershipPath)) owned = json.Deserialize<List<ApplicationRoute>>(File.ReadAllText(ownershipPath));
             SaveSettings(settings);
-            page = new TabPage("Routing") { AutoScroll = true };
+            page = new TabPage("General routing") { AutoScroll = true };
             panel = new RoutingPanel(settings, next => {
                 lock (settingsLock) { next.ApplicationRules = settings.ApplicationRules; SaveSettings(next); }
             });
-            var appPage = new TabPage("Application routing");
+            applicationPage = new TabPage("Application routing");
             applicationPanel = new ApplicationRoutingPanel(settings.ApplicationRules, rules => {
                 lock (settingsLock) {
                     var next = json.Deserialize<RoutingSettings>(json.Serialize(settings));
                     next.ApplicationRules = rules; SaveSettings(next);
                 }
             });
-            appPage.Controls.Add(applicationPanel);
-            tabs.TabPages.Add(appPage);
+            applicationPage.Controls.Add(applicationPanel);
+            var tabHandle = tabs.Handle; // TabPages.Insert needs the native tab to exist, including tray startup.
+            tabs.TabPages.Add(applicationPage);
             page.Controls.Add(panel);
             tabs.TabPages.Insert(0, page);
             tabs.SelectedTab = page;
@@ -74,11 +78,13 @@ namespace FortyOne.AudioSwitcher
 
         public void ShowEditor(TabControl tabs)
         {
-            tabs.TabPages.Remove(page);
-            tabs.TabPages.Insert(0, page);
-            tabs.SelectedTab = page;
-            page.Show();
-            panel.Show();
+            // Reinsert both dynamic pages after any window-handle recreation.
+            tabs.SuspendLayout();
+            try {
+                tabs.TabPages.Remove(page); tabs.TabPages.Remove(applicationPage);
+                tabs.TabPages.Insert(0, page); tabs.TabPages.Insert(1, applicationPage);
+                tabs.SelectedTab = page;
+            } finally { tabs.ResumeLayout(true); }
         }
 
         private void SaveSettings(RoutingSettings next)
@@ -138,7 +144,14 @@ namespace FortyOne.AudioSwitcher
                 catch (Exception error) { view.ApplicationResults = current.ApplicationRules.Select(r => "App routing: " + error.Message).ToList(); view.ApplicationNotice = error.Message; }
             }
             else { appTransitions.Clear(); view.ApplicationResults = current.ApplicationRules.Select(r => "Automatic routing paused").ToList(); }
-            var chosen = ChooseRule(current.Rules, activeDevices, vd, view.RuleResults);
+            var microphoneApps = new List<string>();
+            if (current.Rules.Any(r => r.Enabled && r.Condition == "Application microphone active")) {
+                try { lastMicrophoneApps = audio.ActiveMicrophoneApplications(); }
+                catch (Exception error) { view.Detection += " · Microphone activity check unavailable: " + error.Message; }
+                microphoneApps = lastMicrophoneApps;
+                view.Detection += " · Active microphone apps: " + string.Join(", ", microphoneApps);
+            }
+            var chosen = ChooseRuleWithActivity(current.Rules, activeDevices, vd, microphoneApps, view.RuleResults);
             if (!current.Enabled || ShouldYieldToSteam(current.PauseForSteam, steam))
             {
                 defaultTransitions.Clear(); broadcastTransitions.Clear();
@@ -176,15 +189,18 @@ namespace FortyOne.AudioSwitcher
             }
             else broadcastTransitions.Clear();
             var changed = false;
-            var defaultSignature = Value(output, "Item ID") + "|" + Value(mic, "Item ID") + "|" + DeviceTopology(activeDevices) + "|" + json.Serialize(rule) + "|" + chosen + "|" + current.UseBroadcast;
-            var applyDefaults = defaultTransitions.NeedsApply("defaults", defaultSignature, false);
+            var defaultSignature = Value(output, "Item ID") + "|" + Value(mic, "Item ID") + "|" + DeviceTopology(activeDevices) + "|" + json.Serialize(rule) + "|" + chosen + "|" + current.UseBroadcast + "|" + current.KeepDefaultsOnRule;
+            var defaultsMatch = DefaultRolesMatch(output) && DefaultRolesMatch(mic);
+            var applyDefaults = ShouldApplyDefaults(defaultTransitions.NeedsApply("defaults", defaultSignature, false), current.KeepDefaultsOnRule, defaultsMatch);
             if (applyDefaults) {
                 changed = SetDefault(output);
                 changed |= SetDefault(mic);
                 defaultTransitions.Applied("defaults", defaultSignature);
             }
             if (changed) allDevices = ReadAudio().Where(row => Value(row, "Type") == "Device").ToList();
-            view.RuleResults[chosen] = applyDefaults ? "Applied on change" : "Windows manages defaults";
+            view.RuleResults[chosen] = current.KeepDefaultsOnRule
+                ? (changed ? "Restored matched rule" : "Defaults match rule")
+                : (applyDefaults ? "Applied on change" : (defaultsMatch ? "Windows manages defaults" : "Other default retained; keep-rule mode is off"));
             view.Summary = "Selected rule " + (chosen + 1) + " — " + rule.Name;
             view.Devices = DescribeDefaults(allDevices) + Environment.NewLine + processing + (string.IsNullOrEmpty(view.ApplicationNotice) ? "" : Environment.NewLine + "App routing: " + view.ApplicationNotice);
             return view;
@@ -269,12 +285,17 @@ namespace FortyOne.AudioSwitcher
         { return enabled && streaming; }
 
         internal static int ChooseRule(List<RoutingRule> rules, List<Dictionary<string, string>> activeDevices, bool vd, List<string> results)
+        { return ChooseRuleWithActivity(rules, activeDevices, vd, new List<string>(), results); }
+
+        internal static int ChooseRuleWithActivity(List<RoutingRule> rules, List<Dictionary<string, string>> activeDevices, bool vd, List<string> microphoneApps, List<string> results)
         {
             var selected = -1;
             foreach (var rule in rules)
             {
                 string result;
                 if (!rule.Enabled) result = "Disabled";
+                else if (rule.Condition == "Application microphone active" && !ApplicationRouting.ValidApplication(rule.ActivityApplication)) result = "Choose an application .exe";
+                else if (rule.Condition == "Application microphone active" && !microphoneApps.Contains(rule.ActivityApplication, StringComparer.OrdinalIgnoreCase)) result = "Application microphone inactive";
                 else if (rule.Condition == "VD connected" && !vd) result = "VD disconnected";
                 else if (FindDevice(activeDevices, "Render", rule.Playback) == null) result = "Playback unavailable";
                 else if (FindDevice(activeDevices, "Capture", rule.Microphone) == null) result = "Mic unavailable";
@@ -299,10 +320,19 @@ namespace FortyOne.AudioSwitcher
                 "Windows input  " + (input == null ? "Unavailable" : DeviceLabel(input));
         }
 
-        private bool SetDefault(Dictionary<string, string> endpoint)
+        internal static bool ShouldApplyDefaults(bool transition, bool keepOnRule, bool matches)
+        { return transition || (keepOnRule && !matches); }
+
+        internal static bool DefaultRolesMatch(Dictionary<string, string> endpoint)
         {
             var direction = Value(endpoint, "Direction");
-            if (Value(endpoint, "Default") != direction || Value(endpoint, "Default Multimedia") != direction || Value(endpoint, "Default Communications") != direction)
+            return (direction == "Capture" || direction == "Render") && Value(endpoint, "Default") == direction &&
+                Value(endpoint, "Default Multimedia") == direction && Value(endpoint, "Default Communications") == direction;
+        }
+
+        private bool SetDefault(Dictionary<string, string> endpoint)
+        {
+            if (!DefaultRolesMatch(endpoint))
             {
                 audio.SetDefault(Value(endpoint, "Item ID"));
                 return true;

@@ -10,6 +10,8 @@ namespace FortyOne.AudioSwitcher
     internal static class Program
     {
         private static System.Threading.Mutex instanceMutex;
+        private static System.Threading.EventWaitHandle showEditorEvent;
+        private static System.Threading.RegisteredWaitHandle showEditorWait;
         [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
         private static extern IntPtr FindWindow(string className, string title);
         [System.Runtime.InteropServices.DllImport("user32.dll")]
@@ -29,6 +31,9 @@ namespace FortyOne.AudioSwitcher
             instanceMutex = new System.Threading.Mutex(true, "Local\\AudioSwitcher.Routing", out firstInstance);
             if (!firstInstance)
             {
+                try {
+                    using (var request = System.Threading.EventWaitHandle.OpenExisting("Local\\AudioSwitcher.ShowEditor")) request.Set();
+                } catch (System.Threading.WaitHandleCannotBeOpenedException) { }
                 var window = FindWindow(null, "Audio Switcher - Routing");
                 if (window != IntPtr.Zero) PostMessage(window, 0x8011, IntPtr.Zero, IntPtr.Zero);
                 return;
@@ -130,7 +135,17 @@ namespace FortyOne.AudioSwitcher
 
             try
             {
-                Application.Run(AudioSwitcher.Instance);
+                var form = AudioSwitcher.Instance;
+                var handle = form.Handle;
+                showEditorEvent = new System.Threading.EventWaitHandle(false, System.Threading.EventResetMode.AutoReset, "Local\\AudioSwitcher.ShowEditor");
+                showEditorWait = System.Threading.ThreadPool.RegisterWaitForSingleObject(showEditorEvent, (state, timedOut) => {
+                    if (!form.IsDisposed && form.IsHandleCreated)
+                        try { form.BeginInvoke((Action)(() => form.ShowRoutingEditor())); }
+                        catch (InvalidOperationException) { }
+                }, null, -1, false);
+                Application.Run(form);
+                showEditorWait.Unregister(null);
+                showEditorEvent.Dispose();
             }
             catch (Exception ex)
             {

@@ -12,6 +12,7 @@ namespace FortyOne.AudioSwitcher
         List<Dictionary<string, string>> ReadDevices();
         void SetDefault(string endpoint);
         bool SetApplication(string application, string direction, string endpoint);
+        List<string> ActiveMicrophoneApplications();
     }
 
     internal sealed class WindowsAudioAdapter : IWindowsAudioAdapter
@@ -95,6 +96,48 @@ namespace FortyOne.AudioSwitcher
                 } finally { NativeAudio.Release(enumerator); }
             }
         }
+        public List<string> ActiveMicrophoneApplications()
+        {
+            var applications = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            using (var apartment = new AudioApartment()) {
+                var enumerator = (IDeviceEnumerator)new DeviceEnumeratorClass();
+                try {
+                    IDeviceCollection devices;
+                    NativeAudio.Check(enumerator.EnumAudioEndpoints(1, 1, out devices), "Enumerate capture endpoints");
+                    try {
+                        uint count; NativeAudio.Check(devices.GetCount(out count), "Count capture endpoints");
+                        for (uint i = 0; i < count; i++) {
+                            IDevice device; NativeAudio.Check(devices.Item(i, out device), "Read capture endpoint");
+                            try {
+                                object manager = null;
+                                var iid = typeof(ISessionManager).GUID;
+                                var hr = device.Activate(ref iid, 23, IntPtr.Zero, out manager);
+                                try {
+                                    if (hr < 0) continue; // disconnected endpoints can disappear during enumeration
+                                    ISessionEnumerator sessions;
+                                    NativeAudio.Check(((ISessionManager)manager).GetSessionEnumerator(out sessions), "Read capture sessions");
+                                    try {
+                                        int sessionCount; NativeAudio.Check(sessions.GetCount(out sessionCount), "Count capture sessions");
+                                        for (int j = 0; j < sessionCount; j++) {
+                                            object session; NativeAudio.Check(sessions.GetSession(j, out session), "Read capture session");
+                                            try {
+                                                var control = (ISessionControl)session;
+                                                int state; uint pid;
+                                                if (control.GetState(out state) < 0 || state != 1 || control.GetProcessId(out pid) < 0 || pid == 0) continue;
+                                                try { using (var process = Process.GetProcessById((int)pid)) applications.Add(process.ProcessName + ".exe"); }
+                                                catch (ArgumentException) { } // process ended while the session was read
+                                            } finally { NativeAudio.Release(session); }
+                                        }
+                                    } finally { NativeAudio.Release(sessions); }
+                                } finally { NativeAudio.Release(manager); }
+                            } finally { NativeAudio.Release(device); }
+                        }
+                    } finally { NativeAudio.Release(devices); }
+                } finally { NativeAudio.Release(enumerator); }
+            }
+            return applications.OrderBy(name => name).ToList();
+        }
+
         internal void SetDefaultRole(string endpoint, int role)
         {
             if (string.IsNullOrEmpty(endpoint) || role < 0 || role > 2) throw new ArgumentException("A Windows endpoint and valid role are required.");

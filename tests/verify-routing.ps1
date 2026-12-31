@@ -167,3 +167,37 @@ Assert-Result ($needs.Invoke($tracker,@('defaults','output|input|devices|policy'
 Assert-Result ($needs.Invoke($tracker,@('defaults','output|input|devices|policy',$false))) $true 'Resume after Steam or explicit pause applies the current policy once'
 Assert-Result ([Activator]::CreateInstance($appType).EnforceRepeatedly) $false 'New app rules cooperate with Windows by default'
 Assert-Result ($json.Deserialize($appFixture,$appRulesType)[0].EnforceRepeatedly) $false 'Existing saved app rules migrate without repeated enforcement'
+
+# Optional default reconciliation detects drift even if endpoints and winning rule are unchanged.
+$reconcile=$type.GetMethod('ShouldApplyDefaults',$flags)
+Assert-Result ($reconcile.Invoke($null,@($false,$true,$false))) $true 'Keep-rule mode repairs default drift without a topology change'
+Assert-Result ($reconcile.Invoke($null,@($false,$true,$true))) $false 'Keep-rule mode makes no preference request when all roles match'
+Assert-Result ($reconcile.Invoke($null,@($false,$false,$false))) $false 'Handoff mode preserves an external/manual default change'
+Assert-Result ($reconcile.Invoke($null,@($true,$false,$true))) $true 'A routing transition still applies policy once in handoff mode'
+Assert-Result $defaults.KeepDefaultsOnRule $false 'Reconciliation is opt-in for existing and new generic configurations'
+$rolesMatch=$type.GetMethod('DefaultRolesMatch',$flags)
+$endpoint=New-Object 'System.Collections.Generic.Dictionary[string,string]'
+$endpoint.Add('Direction','Render');$endpoint.Add('Default','Render');$endpoint.Add('Default Multimedia','Render');$endpoint.Add('Default Communications','Render')
+Assert-Result ($rolesMatch.Invoke($null,@($endpoint.PSObject.BaseObject))) $true 'All three matching Windows roles count as reconciled'
+$endpoint['Default Multimedia']=''
+Assert-Result ($rolesMatch.Invoke($null,@($endpoint.PSObject.BaseObject))) $false 'Multimedia-only default drift is detected'
+$endpoint['Default Multimedia']='Render';$endpoint['Default Communications']=''
+Assert-Result ($rolesMatch.Invoke($null,@($endpoint.PSObject.BaseObject))) $false 'Communications-only default drift is detected'
+
+# Call overrides are based on capture activity, not on an app merely running.
+$activityChoose=$type.GetMethod('ChooseRuleWithActivity',$flags)
+$callFixture='[{"Enabled":true,"Name":"VR","Condition":"VD connected","Playback":"Speakers (Virtual Desktop Audio)","Microphone":"Microphone (Virtual Desktop Audio)"},{"Enabled":true,"Name":"Call headset","Condition":"Application microphone active","ActivityApplication":"Example.exe","Playback":"Headset (Sample Buds Hands-Free AG Audio)","Microphone":"Headset (Sample Buds Hands-Free AG Audio)"},{"Enabled":true,"Name":"Normal earbuds","Condition":"Devices available","Playback":"Speakers (Virtual Desktop Audio)","Microphone":"Microphone (Virtual Desktop Audio)"}]'
+$callRules=$json.Deserialize($callFixture,$listType)
+$activity=New-Object 'System.Collections.Generic.List[string]'
+$results.Clear()
+Assert-Result ($activityChoose.Invoke($null,@($callRules.PSObject.BaseObject,$devices.PSObject.BaseObject,$false,$activity.PSObject.BaseObject,$results.PSObject.BaseObject))) 2 'An app without active capture does not activate headset override'
+$activity.Add('example.EXE')
+$results.Clear()
+Assert-Result ($activityChoose.Invoke($null,@($callRules.PSObject.BaseObject,$devices.PSObject.BaseObject,$false,$activity.PSObject.BaseObject,$results.PSObject.BaseObject))) 1 'Active app capture selects matching headset input and output'
+$results.Clear()
+Assert-Result ($activityChoose.Invoke($null,@($callRules.PSObject.BaseObject,$devices.PSObject.BaseObject,$true,$activity.PSObject.BaseObject,$results.PSObject.BaseObject))) 0 'VD priority remains above communications override'
+$activity.Clear()
+$results.Clear()
+Assert-Result ($activityChoose.Invoke($null,@($callRules.PSObject.BaseObject,$devices.PSObject.BaseObject,$false,$activity.PSObject.BaseObject,$results.PSObject.BaseObject))) 2 'Closing capture restores the normal routing rule'
+$activity.Add('Unrelated.exe');$results.Clear()
+Assert-Result ($activityChoose.Invoke($null,@($callRules.PSObject.BaseObject,$devices.PSObject.BaseObject,$false,$activity.PSObject.BaseObject,$results.PSObject.BaseObject))) 2 'An unrelated microphone user does not trigger this app rule'
