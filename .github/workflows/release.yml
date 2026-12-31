@@ -1,0 +1,54 @@
+name: Publish release
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version already committed in AssemblyInfo.cs, without v
+        required: true
+permissions:
+  contents: write
+concurrency:
+  group: release
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: windows-latest
+    env:
+      REQUESTED_VERSION: ${{ inputs.version }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Validate version
+        shell: pwsh
+        run: |
+          $version=$env:REQUESTED_VERSION
+          if(-not $version){$version=$env:GITHUB_REF_NAME -replace '^v',''}
+          if($version -notmatch '^\d+\.\d+\.\d+$'){throw 'Expected a stable SemVer version'}
+          $source=Get-Content FortyOne.AudioSwitcher/Properties/AssemblyInfo.cs -Raw
+          if($source -notmatch ('AssemblyInformationalVersion\("'+[regex]::Escape($version)+'"\)')){throw 'Commit the matching source version before releasing'}
+          "RELEASE_VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Append
+      - run: dotnet tool install --global vpk --version 1.2.161
+      - run: dotnet build FortyOne.AudioSwitcher.sln -c Release --nologo
+      - shell: powershell
+        run: |
+          .\tests\verify-routing.ps1
+          .\tests\verify-windows-audio.ps1
+          .\tests\verify-routing-ui.ps1
+          .\tests\verify-device-artwork.ps1
+          .\tests\verify-release-updates.ps1
+      - name: Build installer and feed
+        shell: powershell
+        run: .\scripts\build-release.ps1 -Version $env:RELEASE_VERSION -SkipBuild
+      - name: Publish immutable versioned assets
+        shell: pwsh
+        run: |
+          $assets=@(Get-ChildItem artifacts/velopack -File | ForEach-Object FullName)
+          gh release create "v$env:RELEASE_VERSION" @assets --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --title "AudioSwitcher $env:RELEASE_VERSION" --notes-file CHANGELOG.md --latest
+          if($LASTEXITCODE -ne 0){throw 'Release publication failed'}

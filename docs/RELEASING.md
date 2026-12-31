@@ -11,7 +11,7 @@ The maintained repository is https://github.com/gavinc/AudioSwitcher. The origin
 
 Setup is the normal user installation path. Keep previous stable assets for recovery. No GitHub credential is embedded in the app. Public stable releases are read anonymously.
 
-CI/release templates are in docs until installed under .github/workflows. Installing workflows requires GitHub workflow authorization. In-app updates work from published assets regardless of whether they were built locally or by Actions.
+CI runs build/tests on pull requests and master pushes. The release workflow packages and publishes on v* tags or an explicit workflow_dispatch version. It validates that the committed source version matches the requested tag. Bump the source version before requesting a new release. Published assets are immutable: attempting the same tag again fails rather than silently replacing downloads. In-app updates read the resulting GitHub assets.
 
 ## Local migration
 
@@ -35,3 +35,7 @@ Both use the fixed public GitHub source. The second downloads an available updat
 A real smoke test packages an older local version in a separate artifacts directory, installs it into an isolated root, then invokes update-install after the stable release is published. Verify selection, download, apply, restart and no remaining update. Remove that test installation before installing the same package ID at the real path so uninstall registration is correct.
 
 No Authenticode certificate is supplied. Do not reuse historical signing material from upstream. Releases include SHA-256 checksums and Velopack package validation over HTTPS; this is not Authenticode signing.
+
+## Verified first-release update cycle
+
+The isolated Velopack 1.9.9 installation selected the public v2.0.0 release, downloaded its package, applied it, restarted and reported Current=2.0.0 and Available=null. The operator was then migrated into the managed H:\Apps\AudioSwitcher root with routing settings unchanged. The local microphone helper was restored and restarted separately.
