@@ -18,6 +18,7 @@ jobs:
           .\tests\verify-routing.ps1
           .\tests\verify-windows-audio.ps1
           .\tests\verify-routing-ui.ps1
+          .\tests\verify-device-artwork.ps1
       - uses: actions/upload-artifact@v4
         with:
           name: AudioSwitcher-development

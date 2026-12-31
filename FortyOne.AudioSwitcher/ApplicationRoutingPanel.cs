@@ -43,6 +43,7 @@ namespace FortyOne.AudioSwitcher
             grid.Columns.Add(new DataGridViewCheckBoxColumn { Name = "EnforceRepeatedly", HeaderText = "Keep enforcing", FillWeight = 65 });
             grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Result", HeaderText = "Live result", ReadOnly = true, FillWeight = 100 });
             foreach (DataGridViewColumn column in grid.Columns) column.SortMode = DataGridViewColumnSortMode.NotSortable;
+            DeviceArtwork.DeviceGrid(grid);
             grid.CurrentCellDirtyStateChanged += (s,e) => { if (grid.IsCurrentCellDirty) grid.CommitEdit(DataGridViewDataErrorContexts.Commit); };
             grid.CellValueChanged += (s,e) => { if (!loading) { dirty = true; status.Text = "Unsaved changes"; } };
             grid.DataError += (s,e) => { e.ThrowException = false; status.Text = "Choose a listed device"; };
@@ -56,7 +57,7 @@ namespace FortyOne.AudioSwitcher
         }
 
         private static void AddButton(Control parent, string title, Action action)
-        { var button = new Button { Text = title, AutoSize = true }; button.Click += (s,e) => action(); parent.Controls.Add(button); }
+        { var button = new Button { Text = title, AutoSize = true }; DeviceArtwork.ButtonIcon(button, DeviceArtwork.ActionKind(title)); button.Click += (s,e) => action(); parent.Controls.Add(button); }
         private static List<ApplicationRoutingRule> Clone(List<ApplicationRoutingRule> rules)
         { var json = new JavaScriptSerializer(); return json.Deserialize<List<ApplicationRoutingRule>>(json.Serialize(rules)); }
         private void Choices(IEnumerable<string> devices)

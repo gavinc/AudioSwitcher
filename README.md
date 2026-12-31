@@ -61,3 +61,11 @@ General routing supports the Application microphone active condition with a conf
 For example, a locally configured Discord.exe rule can select a Bluetooth headset profile during microphone use, leaving stereo earbuds plus a separate microphone as the normal setup. This is activity detection, not a Discord call-status API: mic testing or a microphone left open can also keep the override active. The detector reads session metadata without recording audio.
 
 General routing and Application routing are pinned as the first two tabs. Reopening from the tray or Start menu restores them; a named show-editor event supports an already running hidden instance.
+
+## Device and action icons
+
+Playback, Recording, device selectors and tray menus use consistent recognizable artwork for earbuds, call headsets, Jabra SPEAK-style speakerphones, VR headsets, monitors, microphones, webcams, optical/digital ports and virtual cables. Stereo and call profiles remain distinct. Input badges distinguish microphone endpoints; default/favourite indicators remain separate from device identity.
+
+Software endpoints use the installed NVIDIA Broadcast, VoiceMeeter and Steam application icons when available, with original device artwork as a fallback. No branded assets are downloaded or bundled. Unknown hardware uses a category fallback rather than pretending to identify an exact model. Matching depends on endpoint names and the driver's device category.
+
+Navigation and actions use corresponding speakers, microphones, settings, keyboard, add, edit, delete, reorder, save and undo symbols. Device lists, routing tables and selector dropdowns share the same resolver. The application icon includes multiple sizes for Windows shortcuts and tray display. `DeviceArtwork.cs` contains the original drawing source.

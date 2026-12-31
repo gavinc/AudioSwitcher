@@ -9,7 +9,7 @@
     <EnableDefaultEmbeddedResourceItems>true</EnableDefaultEmbeddedResourceItems>
     <PlatformTarget>x64</PlatformTarget>
     <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects><GenerateResourceUsePreserializedResources>true</GenerateResourceUsePreserializedResources>
-    <ApplicationIcon>Resources\Music_Note_Double.ico</ApplicationIcon>
+    <ApplicationIcon>Resources\AudioSwitcher.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
     <Reference Include="System.Web.Services" /><Reference Include="System.Web.Extensions" />

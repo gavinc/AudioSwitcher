@@ -32,21 +32,6 @@ namespace FortyOne.AudioSwitcher
         private static AudioSwitcher _instance;
         private readonly Icon _originalTrayIcon;
 
-        private readonly Dictionary<DeviceIcon, string> ICON_MAP = new Dictionary<DeviceIcon, string>
-        {
-            {DeviceIcon.Speakers, "3010"},
-            {DeviceIcon.Headphones, "3011"},
-            {DeviceIcon.LineIn, "3012"},
-            {DeviceIcon.Digital, "3013"},
-            {DeviceIcon.DesktopMicrophone, "3014"},
-            {DeviceIcon.Headset, "3015"},
-            {DeviceIcon.Phone, "3016"},
-            {DeviceIcon.Monitor, "3017"},
-            {DeviceIcon.StereoMix, "3018"},
-            {DeviceIcon.Kinect, "3020"},
-            {DeviceIcon.Unknown, "3020"}
-        };
-
         private readonly string[] YOUTUBE_VIDEOS =
         {
             "http://www.youtube.com/watch?v=QJO3ROT-A4E",
@@ -68,6 +53,16 @@ namespace FortyOne.AudioSwitcher
         public AudioSwitcher()
         {
             InitializeComponent();
+            Icon = DeviceArtwork.IconFor("app");
+            notifyIcon1.Icon = DeviceArtwork.IconFor("app");
+            DeviceArtwork.Navigation(tabControl1);
+            imageList1.Images.Add("unknown", DeviceArtwork.Image("speakers", 32));
+            btnAddHotKey.Image = DeviceArtwork.Image("add", 16);
+            btnEditHotKey.Image = DeviceArtwork.Image("edit", 16);
+            btnDeleteHotKey.Image = DeviceArtwork.Image("remove", 16);
+            preferencesToolStripMenuItem.Image = DeviceArtwork.Image("settings", 16);
+            exitToolStripMenuItem.Image = DeviceArtwork.Image("exit", 16);
+            updateAvailableToolStripMenuItem.Image = DeviceArtwork.Image("undo", 16);
 
             HandleCreated += AudioSwitcher_HandleCreated;
 
@@ -272,22 +267,8 @@ namespace FortyOne.AudioSwitcher
         {
             if (routingController == null) routingController = new RoutingController(tabControl1);
             routingController.ShowEditor(tabControl1);
-            var icon = Icon.ExtractAssociatedIcon(Environment.ExpandEnvironmentVariables("%windir%\\system32\\control.exe"));
-
-            if (icon != null)
-            {
-                using (var i = new Bitmap(25, 25))
-                using (var g = Graphics.FromImage(i))
-                {
-                    g.DrawImage(new Bitmap(icon.ToBitmap(), 25, 25), new Rectangle(0, 0, 25, 25));
-                    g.FillRectangle(Brushes.Black, new Rectangle(0, 13, 12, 12));
-                    g.DrawImage(Resources.shortcut, new Rectangle(1, 14, 10, 10));
-                    openControlPanelPlayback.Image = i.Clone() as Image;
-                    openControlPanelRecording.Image = i.Clone() as Image;
-                }
-
-                icon.Dispose();
-            }
+            openControlPanelPlayback.Image = DeviceArtwork.Image("speakers", 24);
+            openControlPanelRecording.Image = DeviceArtwork.Image("microphone", 24);
 
             var dev = AudioDeviceManager.Controller.GetDevice(Program.Settings.StartupPlaybackDeviceID);
 
@@ -865,8 +846,7 @@ namespace FortyOne.AudioSwitcher
                     var imageKey = "";
                     var imageMod = "";
 
-                    if (ICON_MAP.ContainsKey(ad.Icon))
-                        imageKey = ICON_MAP[ad.Icon];
+                    imageKey = DeviceArtwork.Kind(ad.Name, ad.InterfaceName, ad.Icon.ToString(), false);
 
                     if (ad.IsDefaultDevice)
                     {
@@ -912,38 +892,12 @@ namespace FortyOne.AudioSwitcher
                         imageMod += "c";
                     }
 
-                    var imageToGen = imageKey + imageMod;
+                    var imageToGen = imageKey + "render" + imageMod;
 
                     if (!imageList1.Images.Keys.Contains(imageToGen))
                     {
-                        Image i;
-                        using (var icon = ExtractIconFromPath(ad.IconPath))
-                        {
-                            i = icon.ToBitmap();
-                        }
-
-                        if (ad.State == DeviceState.Disabled || ad.State == DeviceState.Unplugged)
-                            i = ImageHelper.SetImageOpacity(i, 0.5F);
-
-                        using (var g = Graphics.FromImage(i))
-                        {
-                            if (imageMod.Contains("f"))
-                            {
-                                g.DrawImage(Resources.f, i.Width - 12, 0);
-                            }
-
-                            if (imageMod.Contains("c"))
-                            {
-                                g.DrawImage(Resources.c, i.Width - 12, i.Height - 12);
-                            }
-
-                            if (imageMod.Contains("e"))
-                            {
-                                g.DrawImage(Resources.e, i.Width - 12, i.Height - 12);
-                            }
-                        }
-
-                        imageList1.Images.Add(imageToGen, i);
+                        using (var art = new Bitmap(DeviceArtwork.Image(imageKey, 32, false, imageMod)))
+                            imageList1.Images.Add(imageToGen, art);
                     }
 
                     if (imageList1.Images.IndexOfKey(imageToGen) >= 0)
@@ -997,8 +951,7 @@ namespace FortyOne.AudioSwitcher
                 {
                     var imageKey = "";
                     var imageMod = "";
-                    if (ICON_MAP.ContainsKey(ad.Icon))
-                        imageKey = ICON_MAP[ad.Icon];
+                    imageKey = DeviceArtwork.Kind(ad.Name, ad.InterfaceName, ad.Icon.ToString(), true);
 
                     if (ad.IsDefaultDevice)
                     {
@@ -1045,38 +998,12 @@ namespace FortyOne.AudioSwitcher
                         imageMod += "c";
                     }
 
-                    var imageToGen = imageKey + imageMod;
+                    var imageToGen = imageKey + "capture" + imageMod;
 
                     if (!imageList1.Images.Keys.Contains(imageToGen))
                     {
-                        Image i;
-                        using (var icon = ExtractIconFromPath(ad.IconPath))
-                        {
-                            i = icon.ToBitmap();
-                        }
-
-                        if (ad.State.HasFlag(DeviceState.Disabled) || ad.State == DeviceState.Unplugged)
-                            i = ImageHelper.SetImageOpacity(i, 0.5F);
-
-                        using (var g = Graphics.FromImage(i))
-                        {
-                            if (imageMod.Contains("f"))
-                            {
-                                g.DrawImage(Resources.f, i.Width - 12, 0);
-                            }
-
-                            if (imageMod.Contains("c"))
-                            {
-                                g.DrawImage(Resources.c, i.Width - 12, i.Height - 12);
-                            }
-
-                            if (imageMod.Contains("e"))
-                            {
-                                g.DrawImage(Resources.e, i.Width - 12, i.Height - 12);
-                            }
-                        }
-
-                        imageList1.Images.Add(imageToGen, i);
+                        using (var art = new Bitmap(DeviceArtwork.Image(imageKey, 32, true, imageMod)))
+                            imageList1.Images.Add(imageToGen, art);
                     }
 
                     if (imageList1.Images.IndexOfKey(imageToGen) >= 0)
@@ -1112,7 +1039,8 @@ namespace FortyOne.AudioSwitcher
                 {
                     Text = ad.FullName,
                     Tag = ad,
-                    Checked = ad.IsDefaultDevice
+                    Checked = ad.IsDefaultDevice,
+                    Image = DeviceArtwork.Image(DeviceArtwork.Kind(ad.Name, ad.InterfaceName, ad.Icon.ToString(), false), 20, false)
                 };
 
                 notifyIconStrip.Items.Add(item);
@@ -1133,7 +1061,8 @@ namespace FortyOne.AudioSwitcher
                 {
                     Text = ad.FullName,
                     Tag = ad,
-                    Checked = ad.IsDefaultDevice
+                    Checked = ad.IsDefaultDevice,
+                    Image = DeviceArtwork.Image(DeviceArtwork.Kind(ad.Name, ad.InterfaceName, ad.Icon.ToString(), true), 20, true)
                 };
 
                 notifyIconStrip.Items.Add(item);
@@ -1175,7 +1104,7 @@ namespace FortyOne.AudioSwitcher
             var oldIcon = notifyIcon1.Icon;
 
             if (defaultDevice != null && Program.Settings.ShowDPDeviceIconInTray)
-                notifyIcon1.Icon = ExtractIconFromPath(defaultDevice.IconPath);
+                notifyIcon1.Icon = DeviceArtwork.IconFor(DeviceArtwork.Kind(defaultDevice.Name, defaultDevice.InterfaceName, defaultDevice.Icon.ToString(), false));
             else
                 notifyIcon1.Icon = _originalTrayIcon;
 
