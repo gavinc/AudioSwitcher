@@ -7,6 +7,10 @@ on:
       version:
         description: Version already committed in AssemblyInfo.cs, without v
         required: true
+      publish:
+        description: Publish assets, or build/test only
+        type: boolean
+        default: true
 permissions:
   contents: write
 concurrency:
@@ -46,7 +50,12 @@ jobs:
       - name: Build installer and feed
         shell: powershell
         run: .\scripts\build-release.ps1 -Version $env:RELEASE_VERSION -SkipBuild
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AudioSwitcher-release-package
+          path: artifacts/velopack/*
       - name: Publish immutable versioned assets
+        if: github.event_name != 'workflow_dispatch' || inputs.publish
         shell: pwsh
         run: |
           $assets=@(Get-ChildItem artifacts/velopack -File | ForEach-Object FullName)
