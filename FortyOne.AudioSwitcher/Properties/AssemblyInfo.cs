@@ -6,12 +6,12 @@ using System.Runtime.InteropServices;
 // set of attributes. Change these attribute values to modify the information
 // associated with an assembly.
 
-[assembly: AssemblyTitle("Audio Switcher")]
-[assembly: AssemblyDescription("Audio Switcher - GUI")]
+[assembly: AssemblyTitle("AudioSwitcher")]
+[assembly: AssemblyDescription("Windows audio routing - maintained gavinc fork")]
 [assembly: AssemblyConfiguration("")]
-[assembly: AssemblyCompany("Forty One Ltd.")]
-[assembly: AssemblyProduct("Audio Switcher")]
-[assembly: AssemblyCopyright("Copyright ©  2018")]
+[assembly: AssemblyCompany("gavinc contributors")]
+[assembly: AssemblyProduct("AudioSwitcher")]
+[assembly: AssemblyCopyright("Original Audio Switcher authors and gavinc fork contributors")]
 [assembly: AssemblyTrademark("")]
 [assembly: AssemblyCulture("")]
 
@@ -36,7 +36,7 @@ using System.Runtime.InteropServices;
 // by using the '*' as shown below:
 // [assembly: AssemblyVersion("1.0.*")]
 
-[assembly: AssemblyVersion("1.8.0.142")]
-[assembly: AssemblyFileVersion("1.8.0.142")]
-[assembly: AssemblyInformationalVersion("1.8.0.142")]
+[assembly: AssemblyVersion("2.0.0.0")]
+[assembly: AssemblyFileVersion("2.0.0.0")]
+[assembly: AssemblyInformationalVersion("2.0.0")]
 [assembly: NeutralResourcesLanguage("")]

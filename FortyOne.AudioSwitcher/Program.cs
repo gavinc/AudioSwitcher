@@ -25,8 +25,10 @@ namespace FortyOne.AudioSwitcher
         ///     The main entry point for the application.
         /// </summary>
         [STAThread]
-        private static void Main()
+        private static void Main(string[] args)
         {
+            Velopack.VelopackApp.Build().Run();
+            if (ReleaseUpdates.RunDiagnostics(args)) return;
             bool firstInstance;
             instanceMutex = new System.Threading.Mutex(true, "Local\\AudioSwitcher.Routing", out firstInstance);
             if (!firstInstance)

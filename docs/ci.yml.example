@@ -1,0 +1,27 @@
+name: Build and test
+on:
+  push:
+    branches: [master]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - run: dotnet build FortyOne.AudioSwitcher.sln -c Release --nologo
+      - shell: powershell
+        run: |
+          .\tests\verify-routing.ps1
+          .\tests\verify-windows-audio.ps1
+          .\tests\verify-routing-ui.ps1
+          .\tests\verify-device-artwork.ps1
+          .\tests\verify-release-updates.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AudioSwitcher-build
+          path: FortyOne.AudioSwitcher/bin/Release/net48/*
