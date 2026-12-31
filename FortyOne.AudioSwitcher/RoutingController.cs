@@ -33,6 +33,7 @@ namespace FortyOne.AudioSwitcher
         private readonly string ownershipPath = Path.Combine(Program.AppDataDirectory, "ApplicationRouting.owned.json");
         private List<ApplicationRoute> owned = new List<ApplicationRoute>();
         private readonly TabPage page;
+        private readonly TabPage applicationPage;
         private readonly object settingsLock = new object();
         private readonly System.Threading.Timer timer;
         private RoutingSettings settings;
@@ -44,6 +45,7 @@ namespace FortyOne.AudioSwitcher
         private readonly RoutingTransitionTracker appTransitions = new RoutingTransitionTracker();
         private readonly RoutingTransitionTracker broadcastTransitions = new RoutingTransitionTracker();
         private bool broadcastReady;
+        private List<string> lastMicrophoneApps = new List<string>();
 
         public RoutingController(TabControl tabs)
         {
@@ -53,19 +55,20 @@ namespace FortyOne.AudioSwitcher
             if (settings.ApplicationRules == null) settings.ApplicationRules = new List<ApplicationRoutingRule>();
             if (File.Exists(ownershipPath)) owned = json.Deserialize<List<ApplicationRoute>>(File.ReadAllText(ownershipPath));
             SaveSettings(settings);
-            page = new TabPage("Routing") { AutoScroll = true };
+            page = new TabPage("General routing") { AutoScroll = true };
             panel = new RoutingPanel(settings, next => {
                 lock (settingsLock) { next.ApplicationRules = settings.ApplicationRules; SaveSettings(next); }
             });
-            var appPage = new TabPage("Application routing");
+            applicationPage = new TabPage("Application routing");
             applicationPanel = new ApplicationRoutingPanel(settings.ApplicationRules, rules => {
                 lock (settingsLock) {
                     var next = json.Deserialize<RoutingSettings>(json.Serialize(settings));
                     next.ApplicationRules = rules; SaveSettings(next);
                 }
             });
-            appPage.Controls.Add(applicationPanel);
-            tabs.TabPages.Add(appPage);
+            applicationPage.Controls.Add(applicationPanel);
+            var tabHandle = tabs.Handle; // TabPages.Insert needs the native tab to exist, including tray startup.
+            tabs.TabPages.Add(applicationPage);
             page.Controls.Add(panel);
             tabs.TabPages.Insert(0, page);
             tabs.SelectedTab = page;
@@ -75,11 +78,13 @@ namespace FortyOne.AudioSwitcher
 
         public void ShowEditor(TabControl tabs)
         {
-            tabs.TabPages.Remove(page);
-            tabs.TabPages.Insert(0, page);
-            tabs.SelectedTab = page;
-            page.Show();
-            panel.Show();
+            // Reinsert both dynamic pages after any window-handle recreation.
+            tabs.SuspendLayout();
+            try {
+                tabs.TabPages.Remove(page); tabs.TabPages.Remove(applicationPage);
+                tabs.TabPages.Insert(0, page); tabs.TabPages.Insert(1, applicationPage);
+                tabs.SelectedTab = page;
+            } finally { tabs.ResumeLayout(true); }
         }
 
         private void SaveSettings(RoutingSettings next)
@@ -139,7 +144,14 @@ namespace FortyOne.AudioSwitcher
                 catch (Exception error) { view.ApplicationResults = current.ApplicationRules.Select(r => "App routing: " + error.Message).ToList(); view.ApplicationNotice = error.Message; }
             }
             else { appTransitions.Clear(); view.ApplicationResults = current.ApplicationRules.Select(r => "Automatic routing paused").ToList(); }
-            var chosen = ChooseRule(current.Rules, activeDevices, vd, view.RuleResults);
+            var microphoneApps = new List<string>();
+            if (current.Rules.Any(r => r.Enabled && r.Condition == "Application microphone active")) {
+                try { lastMicrophoneApps = audio.ActiveMicrophoneApplications(); }
+                catch (Exception error) { view.Detection += " · Microphone activity check unavailable: " + error.Message; }
+                microphoneApps = lastMicrophoneApps;
+                view.Detection += " · Active microphone apps: " + string.Join(", ", microphoneApps);
+            }
+            var chosen = ChooseRuleWithActivity(current.Rules, activeDevices, vd, microphoneApps, view.RuleResults);
             if (!current.Enabled || ShouldYieldToSteam(current.PauseForSteam, steam))
             {
                 defaultTransitions.Clear(); broadcastTransitions.Clear();
@@ -273,12 +285,17 @@ namespace FortyOne.AudioSwitcher
         { return enabled && streaming; }
 
         internal static int ChooseRule(List<RoutingRule> rules, List<Dictionary<string, string>> activeDevices, bool vd, List<string> results)
+        { return ChooseRuleWithActivity(rules, activeDevices, vd, new List<string>(), results); }
+
+        internal static int ChooseRuleWithActivity(List<RoutingRule> rules, List<Dictionary<string, string>> activeDevices, bool vd, List<string> microphoneApps, List<string> results)
         {
             var selected = -1;
             foreach (var rule in rules)
             {
                 string result;
                 if (!rule.Enabled) result = "Disabled";
+                else if (rule.Condition == "Application microphone active" && !ApplicationRouting.ValidApplication(rule.ActivityApplication)) result = "Choose an application .exe";
+                else if (rule.Condition == "Application microphone active" && !microphoneApps.Contains(rule.ActivityApplication, StringComparer.OrdinalIgnoreCase)) result = "Application microphone inactive";
                 else if (rule.Condition == "VD connected" && !vd) result = "VD disconnected";
                 else if (FindDevice(activeDevices, "Render", rule.Playback) == null) result = "Playback unavailable";
                 else if (FindDevice(activeDevices, "Capture", rule.Microphone) == null) result = "Mic unavailable";

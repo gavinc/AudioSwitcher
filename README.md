@@ -53,3 +53,11 @@ For example, configure Bigscreen.exe, VD connected, Capture, your processed micr
 The Routing tab has a separate Keep Windows defaults on matched rule checkbox. When enabled, a mismatch in any of the three input/output default roles is repaired on the next check, even if the winning rule and available endpoints have not changed. Checks whose defaults already match make no writes. This is useful when another app or Windows changes defaults after a device transition.
 
 It remains off for generic installations, preserving handoff behavior. In handoff mode, an external/manual default choice is retained until a routing transition; the live result explicitly explains a mismatch. With keep-rule mode on, manual default changes are also corrected: turn the option or Automatic routing off to keep a manual selection. Steam Remote Play yielding still takes priority. Per-app Keep enforcing remains a separate option.
+
+## Microphone activity overrides
+
+General routing supports the Application microphone active condition with a configurable executable filename. Windows Core Audio reports active capture sessions; merely running the app is not sufficient. Put a communications override above the usual earbuds rule and below VR rules to select headset playback and capture while that app uses the microphone. When capture ends, ordinary priority rules resume.
+
+For example, a locally configured Discord.exe rule can select a Bluetooth headset profile during microphone use, leaving stereo earbuds plus a separate microphone as the normal setup. This is activity detection, not a Discord call-status API: mic testing or a microphone left open can also keep the override active. The detector reads session metadata without recording audio.
+
+General routing and Application routing are pinned as the first two tabs. Reopening from the tray or Start menu restores them; a named show-editor event supports an already running hidden instance.

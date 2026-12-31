@@ -12,6 +12,7 @@ namespace FortyOne.AudioSwitcher
         public bool Enabled = true;
         public string Name;
         public string Condition;
+        public string ActivityApplication;
         public string Playback;
         public string Microphone;
 
@@ -90,9 +91,10 @@ namespace FortyOne.AudioSwitcher
             grid.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
             grid.Columns.Add(new DataGridViewCheckBoxColumn { Name = "Enabled", HeaderText = "On", FillWeight = 30 });
             grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Rule", HeaderText = "Rule", FillWeight = 75, SortMode = DataGridViewColumnSortMode.NotSortable });
-            grid.Columns.Add(new DataGridViewComboBoxColumn { Name = "Condition", HeaderText = "When", DataSource = new[] { "VD connected", "Devices available" }, FillWeight = 95 });
+            grid.Columns.Add(new DataGridViewComboBoxColumn { Name = "Condition", HeaderText = "When", DataSource = new[] { "VD connected", "Devices available", "Application microphone active" }, FillWeight = 95 });
             grid.Columns.Add(new DataGridViewComboBoxColumn { Name = "Playback", HeaderText = "Playback device", FillWeight = 180 });
             grid.Columns.Add(new DataGridViewComboBoxColumn { Name = "Microphone", HeaderText = "Microphone source", FillWeight = 180 });
+            grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "ActivityApplication", HeaderText = "Application (.exe), if needed", FillWeight = 90, SortMode = DataGridViewColumnSortMode.NotSortable });
             grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Result", HeaderText = "Live result", ReadOnly = true, FillWeight = 100, SortMode = DataGridViewColumnSortMode.NotSortable });
             grid.CurrentCellDirtyStateChanged += (sender, args) => { if (grid.IsCurrentCellDirty) grid.CommitEdit(DataGridViewDataErrorContexts.Commit); };
             grid.CellValueChanged += (sender, args) => { if (!loading) MarkDirty(); };
@@ -143,7 +145,7 @@ namespace FortyOne.AudioSwitcher
             grid.Rows.Clear();
             AddDeviceChoices("Playback", rules.Select(rule => rule.Playback));
             AddDeviceChoices("Microphone", rules.Select(rule => rule.Microphone));
-            foreach (var rule in rules) grid.Rows.Add(rule.Enabled, rule.Name, rule.Condition, rule.Playback, rule.Microphone, "Checking…");
+            foreach (var rule in rules) grid.Rows.Add(rule.Enabled, rule.Name, rule.Condition, rule.Playback, rule.Microphone, rule.ActivityApplication, "Checking…");
             loading = false;
             dirty = false;
             editStatus.Text = "Rules saved";
@@ -163,7 +165,7 @@ namespace FortyOne.AudioSwitcher
 
         private void AddRule()
         {
-            grid.Rows.Add(false, "New rule", "Devices available", null, null, "Choose devices");
+            grid.Rows.Add(false, "New rule", "Devices available", null, null, null, "Choose devices");
             grid.CurrentCell = grid.Rows[grid.Rows.Count - 1].Cells[1];
             MarkDirty();
         }
@@ -196,14 +198,16 @@ namespace FortyOne.AudioSwitcher
             next.Rules = grid.Rows.Cast<DataGridViewRow>().Select(row => new RoutingRule {
                 Enabled = Convert.ToBoolean(row.Cells[0].Value), Name = Convert.ToString(row.Cells[1].Value),
                 Condition = Convert.ToString(row.Cells[2].Value), Playback = Convert.ToString(row.Cells[3].Value),
-                Microphone = Convert.ToString(row.Cells[4].Value)
+                Microphone = Convert.ToString(row.Cells[4].Value), ActivityApplication = Convert.ToString(row.Cells[5].Value)
             }).ToList();
             if (next.Rules.Any(rule => string.IsNullOrWhiteSpace(rule.Name) || string.IsNullOrEmpty(rule.Playback) || string.IsNullOrEmpty(rule.Microphone)))
             { MessageBox.Show(this, "Name every rule and choose its playback device and microphone."); return; }
+            if (next.Rules.Any(rule => rule.Condition == "Application microphone active" && !ApplicationRouting.ValidApplication(rule.ActivityApplication)))
+            { MessageBox.Show(this, "Enter an executable filename for microphone-activity rules, such as Example.exe."); return; }
             try {
                 save(next); saved = Clone(next); dirty = false; editStatus.Text = "Rules saved";
                 loading = true;
-                foreach (DataGridViewRow row in grid.Rows) row.Cells[5].Value = "Checking…";
+                foreach (DataGridViewRow row in grid.Rows) row.Cells[6].Value = "Checking…";
                 loading = false;
             }
             catch (Exception error) { MessageBox.Show(this, error.Message, "Could not save rules"); }
@@ -221,7 +225,7 @@ namespace FortyOne.AudioSwitcher
                 AddDeviceChoices("Playback", view.PlaybackDevices);
                 AddDeviceChoices("Microphone", view.MicrophoneDevices);
                 for (var i = 0; i < grid.Rows.Count; i++)
-                    grid.Rows[i].Cells[5].Value = dirty ? "Save edits to evaluate" : (i < view.RuleResults.Count ? view.RuleResults[i] : "Paused");
+                    grid.Rows[i].Cells[6].Value = dirty ? "Save edits to evaluate" : (i < view.RuleResults.Count ? view.RuleResults[i] : "Paused");
                 loading = false;
             }));
         }

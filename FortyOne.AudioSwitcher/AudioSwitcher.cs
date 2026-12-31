@@ -106,6 +106,13 @@ namespace FortyOne.AudioSwitcher
             get { return _instance ?? (_instance = new AudioSwitcher()); }
         }
 
+        internal void ShowRoutingEditor()
+        {
+            Show(); WindowState = FormWindowState.Normal;
+            if (routingController != null) routingController.ShowEditor(tabControl1);
+            FitRoutingWindow(); BringToFront(); SetForegroundWindow(Handle);
+        }
+
         protected override void WndProc(ref Message message)
         {
             if (message.Msg == 0x8011)
@@ -119,6 +126,13 @@ namespace FortyOne.AudioSwitcher
                 return;
             }
             base.WndProc(ref message);
+        }
+
+        protected override void OnVisibleChanged(EventArgs e)
+        {
+            base.OnVisibleChanged(e);
+            if (Visible && IsHandleCreated && routingController != null)
+                BeginInvoke((Action)(() => { if (!IsDisposed && Visible) routingController.ShowEditor(tabControl1); }));
         }
 
         private void FitRoutingWindow()
@@ -257,6 +271,7 @@ namespace FortyOne.AudioSwitcher
         private async void Form_Load()
         {
             if (routingController == null) routingController = new RoutingController(tabControl1);
+            routingController.ShowEditor(tabControl1);
             var icon = Icon.ExtractAssociatedIcon(Environment.ExpandEnvironmentVariables("%windir%\\system32\\control.exe"));
 
             if (icon != null)

@@ -23,10 +23,31 @@ namespace FortyOne.AudioSwitcher.WindowsAudio
     [ComImport, Guid("D666063F-1587-4E43-81F1-B948E807363F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     internal interface IDevice
     {
-        void ReservedActivate();
+        [PreserveSig] int Activate(ref Guid iid, uint context, IntPtr parameters, [MarshalAs(UnmanagedType.IUnknown)] out object instance);
         [PreserveSig] int OpenPropertyStore(uint access, out IPropertyStore properties);
         [PreserveSig] int GetId([MarshalAs(UnmanagedType.LPWStr)] out string id);
         [PreserveSig] int GetState(out uint state);
+    }
+    [ComImport, Guid("77AA99A0-1BD6-484F-8BC7-2C654C9A9B6F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    internal interface ISessionManager
+    {
+        void ReservedControl(); void ReservedVolume();
+        [PreserveSig] int GetSessionEnumerator(out ISessionEnumerator sessions);
+    }
+    [ComImport, Guid("E2F5BB11-0570-40CA-ACDD-3AA01277DEE8"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    internal interface ISessionEnumerator
+    {
+        [PreserveSig] int GetCount(out int count);
+        [PreserveSig] int GetSession(int index, [MarshalAs(UnmanagedType.IUnknown)] out object session);
+    }
+    [ComImport, Guid("BFB7FF88-7239-4FC9-8FA2-07C950BE9C6D"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    internal interface ISessionControl
+    {
+        [PreserveSig] int GetState(out int state);
+        void Slot01(); void Slot02(); void Slot03(); void Slot04();
+        void Slot05(); void Slot06(); void Slot07(); void Slot08();
+        void Slot09(); void Slot10();
+        [PreserveSig] int GetProcessId(out uint pid);
     }
     [StructLayout(LayoutKind.Sequential)] internal struct PropertyKey
     {
