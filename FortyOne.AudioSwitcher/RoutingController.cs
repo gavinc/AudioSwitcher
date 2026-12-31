@@ -71,6 +71,7 @@ namespace FortyOne.AudioSwitcher
             tabs.TabPages.Add(applicationPage);
             page.Controls.Add(panel);
             tabs.TabPages.Insert(0, page);
+            DeviceArtwork.Navigation(tabs);
             tabs.SelectedTab = page;
             timer = new System.Threading.Timer(state => Tick(), null, 1000, 5000);
             tabs.Disposed += (sender, args) => timer.Dispose();

@@ -96,6 +96,7 @@ namespace FortyOne.AudioSwitcher
             grid.Columns.Add(new DataGridViewComboBoxColumn { Name = "Microphone", HeaderText = "Microphone source", FillWeight = 180 });
             grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "ActivityApplication", HeaderText = "Application (.exe), if needed", FillWeight = 90, SortMode = DataGridViewColumnSortMode.NotSortable });
             grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Result", HeaderText = "Live result", ReadOnly = true, FillWeight = 100, SortMode = DataGridViewColumnSortMode.NotSortable });
+            DeviceArtwork.DeviceGrid(grid);
             grid.CurrentCellDirtyStateChanged += (sender, args) => { if (grid.IsCurrentCellDirty) grid.CommitEdit(DataGridViewDataErrorContexts.Commit); };
             grid.CellValueChanged += (sender, args) => { if (!loading) MarkDirty(); };
             grid.DataError += (sender, args) => { args.ThrowException = false; editStatus.Text = "Choose a listed device before saving."; };
@@ -137,7 +138,7 @@ namespace FortyOne.AudioSwitcher
         }
 
         private static void AddButton(Control parent, string text, Action action)
-        { var button = new Button { Text = text, AutoSize = true }; button.Click += (sender, args) => action(); parent.Controls.Add(button); }
+        { var button = new Button { Text = text, AutoSize = true }; DeviceArtwork.ButtonIcon(button, DeviceArtwork.ActionKind(text)); button.Click += (sender, args) => action(); parent.Controls.Add(button); }
 
         private void LoadRules(List<RoutingRule> rules)
         {
