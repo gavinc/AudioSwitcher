@@ -14,7 +14,7 @@ using System.Threading.Tasks;
 using System.Windows.Forms;
 using AudioSwitcher.AudioApi;
 using AudioSwitcher.AudioApi.Observables;
-using FortyOne.AudioSwitcher.AudioSwitcherService;
+using Velopack;
 using FortyOne.AudioSwitcher.Configuration;
 using FortyOne.AudioSwitcher.Helpers;
 using FortyOne.AudioSwitcher.HotKeyData;
@@ -45,7 +45,9 @@ namespace FortyOne.AudioSwitcher
         private bool _doubleClickHappened;
         private bool _firstStart = true;
         private int _konamiIndex = 0;
-        private AudioSwitcherVersionInfo _retrievedVersion;
+        private UpdateInfo _retrievedVersion;
+        private System.Threading.Timer updatePollTimer;
+        private int checkingUpdate;
         private bool _updateAvailable;
         private RoutingController routingController;
         public bool DisableHotKeyFunction = false;
@@ -54,6 +56,10 @@ namespace FortyOne.AudioSwitcher
         {
             InitializeComponent();
             Icon = DeviceArtwork.IconFor("app");
+            statusLabelDonate.Text="Project";statusLabelDonate.ToolTipText="AudioSwitcher maintained fork";
+            pictureBox2.Image=DeviceArtwork.Image("undo",32);
+            toolTip1.SetToolTip(pictureBox1,"Source: gavinc/AudioSwitcher");
+            toolTip1.SetToolTip(pictureBox2,"Releases and update history");
             notifyIcon1.Icon = DeviceArtwork.IconFor("app");
             DeviceArtwork.Navigation(tabControl1);
             imageList1.Images.Add("unknown", DeviceArtwork.Image("speakers", 32));
@@ -91,7 +97,17 @@ namespace FortyOne.AudioSwitcher
             hotKeyBindingSource.DataSource = HotKeyManager.HotKeys;
 
             //Heartbeat
-            Task.Factory.StartNew(CheckForNewVersion);
+            var automaticUpdates=new CheckBox { Text="Check automatically for AudioSwitcher updates", AutoSize=true, Location=new Point(chkNotifyUpdates.Left,chkNotifyUpdates.Bottom+12), Checked=Program.Settings.CheckForUpdatesOnStartup };
+            automaticUpdates.CheckedChanged += (s,e) => {
+                Program.Settings.CheckForUpdatesOnStartup=automaticUpdates.Checked;
+                Program.Settings.PollForUpdates=automaticUpdates.Checked ? 360 : 0;
+                ConfigureUpdateTimer();
+                if(automaticUpdates.Checked)Task.Run((Action)CheckForNewVersion);
+            };
+            tapSettings.Controls.Add(automaticUpdates);
+            if(Program.Settings.CheckForUpdatesOnStartup)Task.Run((Action)CheckForNewVersion);
+            ConfigureUpdateTimer();
+            Disposed += (s,e) => { if(updatePollTimer!=null)updatePollTimer.Dispose(); };
 
             MinimizeFootprint();
         }
@@ -295,48 +311,40 @@ namespace FortyOne.AudioSwitcher
             }));
         }
 
+        private void ConfigureUpdateTimer()
+        {
+            if(updatePollTimer!=null){updatePollTimer.Dispose();updatePollTimer=null;}
+            if(!Program.Settings.CheckForUpdatesOnStartup || Program.Settings.PollForUpdates<=0)return;
+            var interval=TimeSpan.FromMinutes(Math.Max(60,Program.Settings.PollForUpdates));
+            updatePollTimer=new System.Threading.Timer(state=>CheckForNewVersion(),null,interval,interval);
+        }
+
         private void CheckForNewVersion()
         {
-            statusLabelUpdate.Visible = false;
-
-            using (var client = ConnectionHelper.GetAudioSwitcherProxy())
-            {
-                if (client == null)
-                    return;
-
-                _retrievedVersion = client.GetUpdateInfo(AssemblyVersion);
-
-                if (_retrievedVersion != null && !string.IsNullOrEmpty(_retrievedVersion.URL))
-                {
-                    _updateAvailable = true;
-                    statusLabelUpdate.Visible = true;
-                    statusLabelUpdate.ToolTipText = "New Version Available - " + _retrievedVersion.VersionInfo;
-
-                    BeginInvoke(new Action(RefreshNotifyIconItems));
-
-                    if (Program.Settings.UpdateNotificationsEnabled)
-                        ShowUpdateNotification(_retrievedVersion);
-                }
-            }
+            if (System.Threading.Interlocked.Exchange(ref checkingUpdate, 1) != 0) return;
+            try {
+                var info=ReleaseUpdates.CheckAsync().GetAwaiter().GetResult();
+                if (!IsHandleCreated || IsDisposed) return;
+                BeginInvoke((Action)(() => {
+                    _retrievedVersion=info;_updateAvailable=info!=null;
+                    statusLabelUpdate.Visible=_updateAvailable;
+                    if(info!=null){statusLabelUpdate.ToolTipText="AudioSwitcher "+info.TargetFullRelease.Version+" is available";if(Program.Settings.UpdateNotificationsEnabled)ShowUpdateNotification(info);}
+                    RefreshNotifyIconItems();
+                }));
+                ReleaseUpdates.Log(info==null ? "Up to date: "+ReleaseUpdates.CurrentVersion : "Update available: "+info.TargetFullRelease.Version);
+            } catch(Exception error) { ReleaseUpdates.Log(error.Message); }
+            finally { System.Threading.Interlocked.Exchange(ref checkingUpdate,0); }
         }
 
-        private void ShowUpdateNotification(AudioSwitcherVersionInfo retrievedVersion)
+        private void ShowUpdateNotification(UpdateInfo info)
         {
-            if (InvokeRequired)
-            {
-                BeginInvoke(new Action(() => ShowUpdateNotification(retrievedVersion)));
-                return;
-            }
-
-            notifyIcon1.BalloonTipText = "Click here to update to " + retrievedVersion.VersionInfo;
-            notifyIcon1.BalloonTipTitle = "Audio Switcher Update";
-            notifyIcon1.BalloonTipClicked += (s, e) =>
-            {
-                ShowUpdateForm();
-            };
-
-            notifyIcon1.ShowBalloonTip(3000);
+            notifyIcon1.BalloonTipText="AudioSwitcher "+info.TargetFullRelease.Version+" is ready. Click to review and install.";
+            notifyIcon1.BalloonTipTitle="AudioSwitcher update";
+            notifyIcon1.BalloonTipClicked -= UpdateBalloonClicked;
+            notifyIcon1.BalloonTipClicked += UpdateBalloonClicked;
+            notifyIcon1.ShowBalloonTip(5000);
         }
+        private void UpdateBalloonClicked(object sender, EventArgs e) { ShowUpdateForm(); }
 
         private void Form1_Load(object sender, EventArgs e)
         {
@@ -375,7 +383,7 @@ namespace FortyOne.AudioSwitcher
 
         private static void Donate()
         {
-            Process.Start("https://www.paypal.com/cgi-bin/webscr?cmd=_s-xclick&hosted_button_id=Q9TDQPY4B369A");
+            Process.Start(ReleaseUpdates.Repository);
         }
 
         private void mnuFavouritePlaybackDevice_Click(object sender, EventArgs e)
@@ -549,24 +557,15 @@ namespace FortyOne.AudioSwitcher
             RefreshRecordingDropDownButton();
         }
 
-        private void btnCheckUpdate_Click(object sender, EventArgs e)
+        private async void btnCheckUpdate_Click(object sender, EventArgs e)
         {
-            using (var client = ConnectionHelper.GetAudioSwitcherProxy())
-            {
-                if (client == null)
-                    return;
-
-                var vi = client.GetUpdateInfo(AssemblyVersion);
-                if (vi != null && !string.IsNullOrEmpty(vi.URL))
-                {
-                    var udf = new UpdateForm(vi);
-                    udf.ShowDialog(this);
-                }
-                else
-                {
-                    MessageBox.Show(this, "You have the latest version!");
-                }
-            }
+            btnCheckUpdate.Enabled=false;
+            try {
+                var info=await ReleaseUpdates.CheckAsync();
+                if(info==null)MessageBox.Show(this,"AudioSwitcher "+ReleaseUpdates.CurrentVersion+" is up to date.","Updates");
+                else { _retrievedVersion=info;_updateAvailable=true;using(var form=new UpdateForm(info))form.ShowDialog(this); }
+            } catch(Exception error) { MessageBox.Show(this,error.Message,"Could not check for updates"); }
+            finally { btnCheckUpdate.Enabled=true; }
         }
 
         private void setHotKeyToolStripMenuItem1_Click(object sender, EventArgs e)
@@ -649,7 +648,7 @@ namespace FortyOne.AudioSwitcher
 
         private void linkLabel2_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
         {
-            Process.Start("http://audioswit.ch/er?utm_source=client&utm_medium=direct&utm_campaign=client_" + AssemblyVersion.Replace(".", "_"));
+            Process.Start(ReleaseUpdates.Repository);
         }
 
         private void chkShowDiabledDevices_CheckedChanged(object sender, EventArgs e)
@@ -706,12 +705,12 @@ namespace FortyOne.AudioSwitcher
 
         private void linkIssues_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
         {
-            Process.Start("https://github.com/xenolightning/AudioSwitcher_v1/issues");
+            Process.Start("https://github.com/gavinc/AudioSwitcher/issues");
         }
 
         private void linkWiki_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
         {
-            Process.Start("https://github.com/xenolightning/AudioSwitcher_v1/wiki");
+            Process.Start("https://github.com/gavinc/AudioSwitcher/tree/master/docs");
         }
 
         private void chkShowDPDeviceIconInTray_CheckedChanged(object sender, EventArgs e)
@@ -1375,12 +1374,12 @@ namespace FortyOne.AudioSwitcher
 
         private void pictureBox2_Click(object sender, EventArgs e)
         {
-            Process.Start("https://www.twitter.com/xenolightning");
+            Process.Start(ReleaseUpdates.Releases);
         }
 
         private void pictureBox1_Click_1(object sender, EventArgs e)
         {
-            Process.Start("https://github.com/xenolightning/AudioSwitcher_v1");
+            Process.Start("https://github.com/gavinc/AudioSwitcher");
         }
 
         private void chkNotifyUpdates_CheckedChanged(object sender, EventArgs e)
@@ -1390,7 +1389,7 @@ namespace FortyOne.AudioSwitcher
 
         private void twitterLink_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
         {
-            Process.Start("https://www.twitter.com/xenolightning");
+            Process.Start(ReleaseUpdates.Releases);
         }
 
         private void openControlPanelPlayback_Click(object sender, EventArgs e)

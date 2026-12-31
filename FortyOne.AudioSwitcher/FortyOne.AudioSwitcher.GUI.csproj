@@ -12,6 +12,9 @@
     <ApplicationIcon>Resources\AudioSwitcher.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Remove="Web References\**\*.cs" />
+    <Compile Remove="Helpers\ConnectionHelper.cs" />
+    <PackageReference Include="Velopack" Version="1.2.161" />
     <Reference Include="System.Web.Services" /><Reference Include="System.Web.Extensions" />
     <Reference Include="System.Configuration" />
     <Reference Include="System.ComponentModel.Composition" />

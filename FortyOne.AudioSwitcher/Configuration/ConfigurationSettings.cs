@@ -190,7 +190,7 @@ namespace FortyOne.AudioSwitcher.Configuration
                     {
                         var add =
                             Registry.CurrentUser.OpenSubKey("SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Run", true);
-                        add.SetValue("AudioSwitcher", "\"" + Assembly.GetEntryAssembly().Location + "\"");
+                        add.SetValue("AudioSwitcher", "\"" + ReleaseUpdates.StableExecutable + "\"");
                     }
                     else
                     {
@@ -270,10 +270,10 @@ namespace FortyOne.AudioSwitcher.Configuration
                 WindowWidth = 300;
 
             if (!SettingExists(SETTING_CHECKFORUPDATESONSTARTUP))
-                CheckForUpdatesOnStartup = false;
+                CheckForUpdatesOnStartup = true;
 
             if (!SettingExists(SETTING_POLLFORUPDATES) && CheckForUpdatesOnStartup)
-                PollForUpdates = 60;
+                PollForUpdates = 360;
             else if (!SettingExists(SETTING_POLLFORUPDATES) && !CheckForUpdatesOnStartup)
                 PollForUpdates = 0;
 
