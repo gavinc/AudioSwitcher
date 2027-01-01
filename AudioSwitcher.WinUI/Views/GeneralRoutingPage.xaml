@@ -1,0 +1,85 @@
+<Page
+    x:Class="AudioSwitcher.WinUI.Views.GeneralRoutingPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid RowSpacing="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Spacing="4">
+            <TextBlock Text="General routing" Style="{ThemeResource TitleTextBlockStyle}" />
+            <TextBlock Text="Place conditional overrides above your standard input/output pair. The first enabled rule whose condition is met and whose devices are available wins." Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+        </StackPanel>
+
+        <Border Grid.Row="1" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="12">
+            <StackPanel Orientation="Horizontal" Spacing="20">
+                <CheckBox Content="Automatic routing" IsChecked="{Binding AutomaticRoutingEnabled, Mode=TwoWay}" />
+                <CheckBox Content="Keep Windows defaults on matched rule" IsChecked="{Binding KeepDefaultsOnRule, Mode=TwoWay}" />
+                <CheckBox Content="Yield during detected Steam Remote Play" IsChecked="{Binding PauseForSteam, Mode=TwoWay}" />
+                <CheckBox Content="Optional NVIDIA Broadcast 1.4 sync" IsChecked="{Binding UseBroadcast, Mode=TwoWay}" />
+            </StackPanel>
+        </Border>
+
+        <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="8">
+            <Button Content="Add rule" Command="{Binding AddRuleCommand}" />
+            <Button Content="Move up" Command="{Binding MoveRuleUpCommand}" />
+            <Button Content="Move down" Command="{Binding MoveRuleDownCommand}" />
+            <Button Content="Delete" Command="{Binding DeleteRuleCommand}" />
+            <Button Content="Save rules" Command="{Binding SaveRulesCommand}" Style="{ThemeResource AccentButtonStyle}" />
+            <Button Content="Revert" Command="{Binding RevertRulesCommand}" />
+            <TextBlock Text="{Binding EditStatus}" VerticalAlignment="Center" Margin="12,0,0,0" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+        </StackPanel>
+
+        <Grid Grid.Row="3" ColumnSpacing="16">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="1.2*" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <ListView ItemsSource="{Binding Rules}" SelectedItem="{Binding SelectedRule, Mode=TwoWay}" SelectionMode="Single" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8">
+                <ListView.ItemTemplate>
+                    <DataTemplate>
+                        <Grid Padding="8,10" ColumnSpacing="10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="32" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="{Binding PriorityNumber}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                            <StackPanel Grid.Column="1" Spacing="2">
+                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                                <TextBlock Text="{Binding Condition}" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <TextBlock Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis">
+                                    <Run Text="Out: " /><Run Text="{Binding Playback}" /><Run Text="  ·  In: " /><Run Text="{Binding Microphone}" />
+                                </TextBlock>
+                            </StackPanel>
+                            <TextBlock Grid.Column="2" Text="{Binding LiveStatus}" VerticalAlignment="Center" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                        </Grid>
+                    </DataTemplate>
+                </ListView.ItemTemplate>
+            </ListView>
+
+            <Border Grid.Column="1" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="16">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Spacing="12" DataContext="{Binding SelectedRule}">
+                        <TextBlock Text="Selected rule details" Style="{ThemeResource SubtitleTextBlockStyle}" />
+                        <CheckBox Content="Rule enabled" IsChecked="{Binding Enabled, Mode=TwoWay}" />
+                        <TextBox Header="Rule name" Text="{Binding Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="e.g. Standard desktop pair" />
+                        <ComboBox x:Name="ConditionBox" Header="Condition" SelectedItem="{Binding Condition, Mode=TwoWay}" HorizontalAlignment="Stretch" />
+                        <TextBox Header="Application executable (.exe) for capture activity" Text="{Binding ActivityApplication, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="e.g. ChatApp.exe" Visibility="{Binding RequiresActivityApplication, Converter={StaticResource BoolToVis}}" />
+                        <ComboBox x:Name="PlaybackBox" Header="Playback device" SelectedItem="{Binding Playback, Mode=TwoWay}" IsEditable="True" Text="{Binding Playback, Mode=TwoWay}" HorizontalAlignment="Stretch" />
+                        <ComboBox x:Name="MicrophoneBox" Header="Microphone device" SelectedItem="{Binding Microphone, Mode=TwoWay}" IsEditable="True" Text="{Binding Microphone, Mode=TwoWay}" HorizontalAlignment="Stretch" />
+                        <TextBlock TextWrapping="Wrap" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}">
+                            <Run Text="Live status: " FontWeight="SemiBold" /><Run Text="{Binding LiveStatus}" />
+                        </TextBlock>
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+        </Grid>
+    </Grid>
+</Page>
