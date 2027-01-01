@@ -39,7 +39,8 @@ namespace AudioSwitcher.Presentation
         public string Name { get => name; set { if (SetProperty(ref name, value)) onDirty(); } }
         public string Application { get => application; set { if (SetProperty(ref application, value)) onDirty(); } }
         public string Condition { get => condition; set { if (SetProperty(ref condition, value)) onDirty(); } }
-        public string Direction { get => direction; set { if (SetProperty(ref direction, value)) onDirty(); } }
+        public string Direction { get => direction; set { if (SetProperty(ref direction, value)) { OnPropertyChanged(nameof(IsCapture)); onDirty(); } } }
+        public bool IsCapture => string.Equals(direction, "Capture", StringComparison.OrdinalIgnoreCase);
         public string Device { get => device; set { if (SetProperty(ref device, value)) onDirty(); } }
         public bool DuringSteam { get => duringSteam; set { if (SetProperty(ref duringSteam, value)) onDirty(); } }
         public bool EnforceRepeatedly { get => enforceRepeatedly; set { if (SetProperty(ref enforceRepeatedly, value)) onDirty(); } }

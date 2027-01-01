@@ -113,6 +113,11 @@ namespace AudioSwitcher.Presentation
                 ApplyStartupDevices();
                 engine.Start(dueTimeMs: 500, periodMs: 5000);
             }
+            else
+            {
+                try { Devices.ApplySnapshot(engine.ReadDeviceSnapshot()); }
+                catch { }
+            }
 
             if (updates.IsInstalled && appSettings.CheckForUpdatesOnStartup)
             {

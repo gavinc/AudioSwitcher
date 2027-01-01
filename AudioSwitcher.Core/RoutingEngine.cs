@@ -249,6 +249,12 @@ namespace FortyOne.AudioSwitcher
             timer?.Change(Timeout.Infinite, Timeout.Infinite);
         }
 
+        // Read-only enumeration for display when background routing is disabled.
+        public List<AudioDeviceInfo> ReadDeviceSnapshot()
+        {
+            var allDevices = audio.ReadDevices().Where(row => Value(row, "Type") == "Device").ToList();
+            return BuildDeviceSnapshot(allDevices);
+        }
         public RoutingView EvaluateOnce()
         {
             RoutingSettings current;

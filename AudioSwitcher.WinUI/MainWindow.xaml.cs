@@ -48,6 +48,13 @@ public sealed partial class MainWindow : Window
             {
                 if (e.PropertyName == nameof(OverviewViewModel.Summary))
                     trayIcon.UpdateTooltip("AudioSwitcher — " + viewModel.Overview.Summary);
+                else
+                    trayIcon.RefreshDeviceIcon();
+            };
+            viewModel.Settings.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(SettingsViewModel.ShowDPDeviceIconInTray))
+                    trayIcon.RefreshDeviceIcon();
             };
         }
 
