@@ -49,8 +49,11 @@ powershell -NoProfile -File tests\verify-windows-audio.ps1
 powershell -NoProfile -STA -File tests\verify-routing-ui.ps1
 powershell -NoProfile -File tests\verify-device-artwork.ps1
 powershell -NoProfile -File tests\verify-release-updates.ps1
+powershell -NoProfile -File tests\verify-broadcast-sync.ps1
 dotnet tool install --global vpk --version 1.2.161
 powershell -NoProfile -File scripts\build-release.ps1
 ```
 
 The optional `verify-windows-audio.ps1 -Live` test is for interactive machines, not headless CI. See [release instructions](docs/RELEASING.md), [fork review](docs/FORK_REVIEW.md), [credits](NOTICE.md), [license](LICENSE), and [original README](docs/UPSTREAM_README.md).
+
+Broadcast source synchronization reads back the selected microphone on each routing check. A mismatched source is corrected; matching selections cause no writes. Failed attempts retry after a bounded delay, and source/rule/process changes can retry immediately. Source-control identification is version-guarded rather than based on enumeration position. Unsupported versions keep the direct microphone and show the reason.
