@@ -25,7 +25,7 @@
             </StackPanel>
         </Grid>
 
-        <InfoBar Grid.Row="1" Title="Configuration recovery" Severity="Warning" IsOpen="{Binding ConfigRecoveryWarning, Converter={StaticResource StrToVis}}" Message="{Binding ConfigRecoveryWarning}" IsClosable="False" />
+        <InfoBar Grid.Row="1" Title="Configuration recovery" Severity="Warning" IsOpen="{Binding HasConfigRecoveryWarning}" Message="{Binding ConfigRecoveryWarning}" IsClosable="False" />
 
         <Border Grid.Row="2" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="12">
             <StackPanel Spacing="4">

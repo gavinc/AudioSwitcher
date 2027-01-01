@@ -10,6 +10,9 @@ using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Windows.Graphics;
+using Microsoft.UI.Xaml.Media.Imaging;
+using Windows.Graphics.Imaging;
+using System.Runtime.InteropServices.WindowsRuntime;
 using WinRT.Interop;
 
 namespace AudioSwitcher.WinUI;
@@ -69,6 +72,32 @@ public sealed partial class MainWindow : Window
                 Program.Options.SmokeOutputFile,
                 $"LOADED|{Environment.OSVersion}|{RuntimeInformation.FrameworkDescription}|ActualWidth={RootGrid.ActualWidth}|Summary={viewModel.Overview.Summary}");
             ExitApplication();
+        }
+        if (!string.IsNullOrEmpty(Program.Options.ScreenshotDirectory))
+        {
+            await CaptureScreenshotsAsync(Program.Options.ScreenshotDirectory);
+            ExitApplication();
+        }
+    }
+
+    private async Task CaptureScreenshotsAsync(string dir)
+    {
+        Directory.CreateDirectory(dir);
+        var pages = new[] { ("01-overview", "overview", 0), ("02-general-routing", "routing", 1), ("03-devices", "devices", 2), ("04-app-routing", "apps", 3), ("05-integrations", "integrations", 4), ("06-diagnostics", "diagnostics", 5), ("07-settings", "settings", -1) };
+        foreach (var (name, tag, idx) in pages)
+        {
+            if (idx >= 0) NavView.SelectedItem = NavView.MenuItems[idx];
+            else NavView.SelectedItem = NavView.FooterMenuItems[0];
+            NavigateTo(tag);
+            await Task.Delay(450);
+            var rtb = new RenderTargetBitmap();
+            await rtb.RenderAsync(RootGrid);
+            var pixels = (await rtb.GetPixelsAsync()).ToArray();
+            var outPath = Path.Combine(dir, name + ".png");
+            using var stream = File.Create(outPath).AsRandomAccessStream();
+            var encoder = await BitmapEncoder.CreateAsync(BitmapEncoder.PngEncoderId, stream);
+            encoder.SetPixelData(BitmapPixelFormat.Bgra8, BitmapAlphaMode.Premultiplied, (uint)rtb.PixelWidth, (uint)rtb.PixelHeight, 96, 96, pixels);
+            await encoder.FlushAsync();
         }
     }
 

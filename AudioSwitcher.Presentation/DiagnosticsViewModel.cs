@@ -25,7 +25,7 @@ namespace AudioSwitcher.Presentation
         public ObservableCollection<string> RoutingLogEntries { get; } = new ObservableCollection<string>();
         public ObservableCollection<string> UpdateLogEntries { get; } = new ObservableCollection<string>();
 
-        public string ConfigRecoveryWarning { get => configRecoveryWarning; private set => SetProperty(ref configRecoveryWarning, value); }
+        public string ConfigRecoveryWarning { get => configRecoveryWarning; private set { if (SetProperty(ref configRecoveryWarning, value)) OnPropertyChanged(nameof(HasConfigRecoveryWarning)); } } public bool HasConfigRecoveryWarning => !string.IsNullOrWhiteSpace(configRecoveryWarning);
         public string LatestDetection { get => latestDetection; private set => SetProperty(ref latestDetection, value); }
         public string LatestSummary { get => latestSummary; private set => SetProperty(ref latestSummary, value); }
 

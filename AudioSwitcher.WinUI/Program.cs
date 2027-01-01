@@ -22,8 +22,8 @@ internal sealed class LaunchOptions
 
 internal static class Program
 {
-    private const string DefaultMutexName = "Local\AudioSwitcher.Routing";
-    private const string DefaultShowEventName = "Local\AudioSwitcher.ShowEditor";
+    private const string DefaultMutexName = @"Local\AudioSwitcher.Routing";
+    private const string DefaultShowEventName = @"Local\AudioSwitcher.ShowEditor";
     private const string WindowTitle = "Audio Switcher - Routing";
     private const uint WmShowRoutingEditor = 0x8011;
 
@@ -77,7 +77,7 @@ internal static class Program
         try
         {
             WinRT.ComWrappersSupport.InitializeComWrappers();
-            Application.Start(_ =>
+            Application.Start(p =>
             {
                 var context = new DispatcherQueueSynchronizationContext(DispatcherQueue.GetForCurrentThread());
                 SynchronizationContext.SetSynchronizationContext(context);
@@ -128,3 +128,5 @@ internal static class Program
         return Convert.ToHexString(bytes, 0, 4);
     }
 }
+
+

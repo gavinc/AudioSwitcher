@@ -32,7 +32,7 @@ namespace FortyOne.AudioSwitcher
                         return manager.CurrentVersion.ToString();
                 }
                 catch { }
-                var entry = Assembly.GetEntryAssembly() ?? Assembly.GetExecutingAssembly();
+                var entry = Assembly.GetExecutingAssembly();
                 var v = entry.GetName().Version;
                 return v != null ? v.ToString(3) : "3.0.0";
             }

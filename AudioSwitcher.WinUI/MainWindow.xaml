@@ -12,15 +12,15 @@
             OpenPaneLength="230"
             SelectionChanged="NavView_SelectionChanged">
             <NavigationView.MenuItems>
-                <NavigationViewItem Content="Overview" Tag="overview" Icon="Home" />
-                <NavigationViewItem Content="General routing" Tag="routing" Icon="Shuffle" />
-                <NavigationViewItem Content="Devices" Tag="devices" Icon="Audio" />
-                <NavigationViewItem Content="Application routing" Tag="apps" Icon="AllApps" />
-                <NavigationViewItem Content="Integrations" Tag="integrations" Icon="Manage" />
-                <NavigationViewItem Content="Diagnostics" Tag="diagnostics" Icon="Repair" />
+                <NavigationViewItem Content="Overview" Tag="overview"><NavigationViewItem.Icon><SymbolIcon Symbol="Home" /></NavigationViewItem.Icon></NavigationViewItem>
+                <NavigationViewItem Content="General routing" Tag="routing"><NavigationViewItem.Icon><SymbolIcon Symbol="Shuffle" /></NavigationViewItem.Icon></NavigationViewItem>
+                <NavigationViewItem Content="Devices" Tag="devices"><NavigationViewItem.Icon><SymbolIcon Symbol="Audio" /></NavigationViewItem.Icon></NavigationViewItem>
+                <NavigationViewItem Content="Application routing" Tag="apps"><NavigationViewItem.Icon><SymbolIcon Symbol="AllApps" /></NavigationViewItem.Icon></NavigationViewItem>
+                <NavigationViewItem Content="Integrations" Tag="integrations"><NavigationViewItem.Icon><SymbolIcon Symbol="Manage" /></NavigationViewItem.Icon></NavigationViewItem>
+                <NavigationViewItem Content="Diagnostics" Tag="diagnostics"><NavigationViewItem.Icon><SymbolIcon Symbol="Repair" /></NavigationViewItem.Icon></NavigationViewItem>
             </NavigationView.MenuItems>
             <NavigationView.FooterMenuItems>
-                <NavigationViewItem Content="Settings &amp; updates" Tag="settings" Icon="Setting" />
+                <NavigationViewItem Content="Settings &amp; updates" Tag="settings"><NavigationViewItem.Icon><SymbolIcon Symbol="Setting" /></NavigationViewItem.Icon></NavigationViewItem>
             </NavigationView.FooterMenuItems>
             <Frame x:Name="ContentFrame" Padding="24,16,24,24" />
         </NavigationView>

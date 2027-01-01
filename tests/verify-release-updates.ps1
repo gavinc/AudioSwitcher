@@ -1,7 +1,7 @@
 $ErrorActionPreference='Stop'
 $assembly=[Reflection.Assembly]::LoadFrom((Resolve-Path "$PSScriptRoot\..\FortyOne.AudioSwitcher\bin\Release\net48\AudioSwitcher.exe").Path)
 $type=$assembly.GetType('FortyOne.AudioSwitcher.ReleaseUpdates')
-$flags=[Reflection.BindingFlags]'Static,NonPublic'
+$flags=[Reflection.BindingFlags]'Static,Public,NonPublic'
 function Check($actual,$expected,$label){if($actual -ne $expected){throw "FAILED: $label"};'Passed: '+$label}
 Check ($type.GetField('Repository',$flags).GetRawConstantValue()) 'https://github.com/gavinc/AudioSwitcher' 'Updates target the maintained fork'
 Check ($type.GetField('PackageId',$flags).GetRawConstantValue()) 'Gavinc.AudioSwitcher' 'Package identity is separate from upstream and settings'
