@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.0.1
+
+- Show the saved Standard pair and selected-rule device names on General routing. Editable combo boxes in Windows App SDK 2.7.2 kept the bound text but did not paint it until the control was clicked, so those fields looked empty.
+- Keep the Standard pair mapped to the last "Devices available" fallback rule, and leave Routing.json unchanged when the page is opened without edits.
+
 ## 3.0.0
 
 - Migrate the desktop presentation layer from Windows Forms (.NET Framework 4.8) to WinUI 3 and Windows App SDK 2.7.2 on .NET 10 LTS (unpackaged, self-contained win-x64, supporting Windows 10 1809+ and Windows 11).
