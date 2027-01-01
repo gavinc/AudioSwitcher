@@ -17,12 +17,12 @@
         </StackPanel>
 
         <Border Grid.Row="1" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="12">
-            <StackPanel Orientation="Horizontal" Spacing="20">
-                <CheckBox Content="Automatic routing" IsChecked="{Binding AutomaticRoutingEnabled, Mode=TwoWay}" />
-                <CheckBox Content="Keep Windows defaults on matched rule" IsChecked="{Binding KeepDefaultsOnRule, Mode=TwoWay}" />
-                <CheckBox Content="Yield during detected Steam Remote Play" IsChecked="{Binding PauseForSteam, Mode=TwoWay}" />
-                <CheckBox Content="Optional NVIDIA Broadcast 1.4 sync" IsChecked="{Binding UseBroadcast, Mode=TwoWay}" />
-            </StackPanel>
+            <Grid ColumnSpacing="20" RowSpacing="6"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions><Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                <CheckBox Grid.Row="0" Grid.Column="0" Content="Automatic routing" IsChecked="{Binding AutomaticRoutingEnabled, Mode=TwoWay}" />
+                <CheckBox Grid.Row="0" Grid.Column="1" Content="Keep Windows defaults on matched rule" IsChecked="{Binding KeepDefaultsOnRule, Mode=TwoWay}" />
+                <CheckBox Grid.Row="1" Grid.Column="0" Content="Yield during detected Steam Remote Play" IsChecked="{Binding PauseForSteam, Mode=TwoWay}" />
+                <CheckBox Grid.Row="1" Grid.Column="1" Content="Optional NVIDIA Broadcast 1.4 sync" IsChecked="{Binding UseBroadcast, Mode=TwoWay}" />
+            </Grid>
         </Border>
 
         <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="8">
