@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.1
+
+- Remove unrelated project references from documentation and packaged release material.
+- Keep documentation, project identity and update ownership scoped to this fork.
+
 ## 2.0.0
 
 First maintained gavinc release of AudioSwitcher.

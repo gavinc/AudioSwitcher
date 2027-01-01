@@ -8,7 +8,7 @@
 
 Use **Gavinc.AudioSwitcher-win-Setup.exe** from Releases. Velopack installs the application and Start menu shortcut. .NET Framework 4.8 is required; Setup can install the prerequisite. No separately downloaded audio utility or audio-processing product is required.
 
-Automatic stable-update checks run on startup and every six hours by default. Settings controls automatic checks and notifications independently; **Check for updates** works manually. Choose **Install update** to download, apply and restart. The app does not unexpectedly restart during a call or VR session. This uses the same Velopack/GitHub Releases approach as [ScreenCue](https://github.com/introVRt-Lounge/ScreenCue).
+Automatic stable-update checks run on startup and every six hours by default. Settings controls automatic checks and notifications independently; **Check for updates** works manually. Choose **Install update** to download, apply and restart. The app does not unexpectedly restart during a call or VR session. Updates use Velopack and this repository’s GitHub Releases feed.
 
 Settings remain in `%LOCALAPPDATA%\AudioSwitcher` across updates. Setup supports a custom directory with `--installto`. Managed installations have Update.exe, a current directory and a stable root launcher. Loose development executables cannot update themselves.
 
