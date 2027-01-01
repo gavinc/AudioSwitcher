@@ -1,0 +1,34 @@
+<Page
+    x:Class="AudioSwitcher.WinUI.Views.IntegrationsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Spacing="16" MaxWidth="920" HorizontalAlignment="Left">
+            <StackPanel Spacing="4">
+                <TextBlock Text="Integrations &amp; microphone processing" Style="{ThemeResource TitleTextBlockStyle}" />
+                <TextBlock Text="Optional integrations enhance microphone routing when installed. AudioSwitcher works fully without any external processor." Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+            </StackPanel>
+
+            <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="16">
+                <StackPanel Spacing="10">
+                    <TextBlock Text="NVIDIA Broadcast 1.4 (optional)" Style="{ThemeResource SubtitleTextBlockStyle}" />
+                    <ToggleSwitch Header="Synchronize NVIDIA Broadcast microphone source" IsOn="{Binding UseBroadcast, Mode=TwoWay}" OnContent="Enabled" OffContent="Disabled" />
+                    <TextBlock Text="{Binding BroadcastVersionStatus}" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    <StackPanel Spacing="4" Margin="0,4,0,0">
+                        <TextBlock TextWrapping="Wrap"><Run Text="Desired source: " FontWeight="SemiBold" /><Run Text="{Binding DesiredSource}" /></TextBlock>
+                        <TextBlock TextWrapping="Wrap"><Run Text="Verified Broadcast source: " FontWeight="SemiBold" /><Run Text="{Binding ActualSource}" /></TextBlock>
+                        <TextBlock TextWrapping="Wrap"><Run Text="Status: " FontWeight="SemiBold" /><Run Text="{Binding SyncStatusMessage}" /></TextBlock>
+                    </StackPanel>
+                    <TextBlock Text="Only routes Windows input through NVIDIA Broadcast when the intended microphone source is verified by readback. Otherwise uses the direct microphone and shows the actual failure. Noise-processing settings inside Broadcast are never modified." Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+
+            <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="16">
+                <StackPanel Spacing="8">
+                    <TextBlock Text="External microphone processors" Style="{ThemeResource SubtitleTextBlockStyle}" />
+                    <TextBlock Text="AudioSwitcher does not bundle, launch or depend on any third-party audio mixer or virtual audio driver. If you run an external microphone processor that exposes a Windows capture endpoint, select that endpoint in General routing or Application routing like any other device." TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</Page>

@@ -1,5 +1,15 @@
 # Changelog
 
+## 3.0.0
+
+- Migrate the desktop presentation layer from Windows Forms (.NET Framework 4.8) to WinUI 3 and Windows App SDK 2.7.2 on .NET 10 LTS (unpackaged, self-contained win-x64, supporting Windows 10 1809+ and Windows 11).
+- Extract a UI-free `AudioSwitcher.Core` library and observable `AudioSwitcher.Presentation` layer so device monitoring, routing evaluation and optional integrations run off the UI thread and update views incrementally without flicker or focus loss.
+- Introduce Fluent navigation with dedicated Overview, General routing, Devices, Application routing, Integrations, Diagnostics, and Settings & updates views.
+- Clearly distinguish desired routes, actual Windows defaults, verified integration sources, failed or unavailable routes, and Steam Remote Play yielding.
+- Add safe configuration loading with corrupt-file preservation and automatic `.bak` recovery while retaining full compatibility with v2.0.2 settings files in `%LOCALAPPDATA%\AudioSwitcher`.
+- Retain Velopack packaging, GitHub Releases updates, single-instance window activation, Win32 system tray quick-switching, global hotkeys, and startup registration.
+- Add xUnit test coverage for core routing, Broadcast 1.4 retry/readback, configuration recovery, and incremental ViewModel updates alongside existing verification checks.
+
 ## 2.0.2
 
 - Fix Broadcast 1.4 microphone-source selection using explicit microphone control identity.

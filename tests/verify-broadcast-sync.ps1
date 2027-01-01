@@ -1,6 +1,6 @@
 $ErrorActionPreference='Stop'
 $asm=[Reflection.Assembly]::LoadFrom((Resolve-Path "$PSScriptRoot\..\FortyOne.AudioSwitcher\bin\Release\net48\AudioSwitcher.exe").Path)
-$flags=[Reflection.BindingFlags]'Static,NonPublic'
+$flags=[Reflection.BindingFlags]'Static,Public,NonPublic'
 $t=$asm.GetType('FortyOne.AudioSwitcher.BroadcastConnector')
 $normalize=$t.GetMethod('NormalizeLabel',$flags)
 $unique=$t.GetMethod('UniqueSourceIndex',$flags)
@@ -15,7 +15,7 @@ Check ($unique.Invoke($null,@($duplicates,'Microphone (Example USB)'))) -1 'Ambi
 Check ($unique.Invoke($null,@($labels,''))) -1 'Empty source is rejected'
 $retryType=$asm.GetType('FortyOne.AudioSwitcher.SourceSelectionRetry')
 $retry=[Activator]::CreateInstance($retryType,$true)
-$instance=[Reflection.BindingFlags]'Instance,NonPublic'
+$instance=[Reflection.BindingFlags]'Instance,Public,NonPublic'
 $needs=$retryType.GetMethod('NeedsAttempt',$instance);$record=$retryType.GetMethod('Record',$instance);$clear=$retryType.GetMethod('Clear',$instance)
 $now=[DateTime]::UtcNow
 Check ($needs.Invoke($retry,@('source-a',$now))) $true 'A new source attempts synchronization immediately'

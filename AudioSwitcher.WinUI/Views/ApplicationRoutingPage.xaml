@@ -1,0 +1,90 @@
+<Page
+    x:Class="AudioSwitcher.WinUI.Views.ApplicationRoutingPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid RowSpacing="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Spacing="4">
+            <TextBlock Text="Application routing" Style="{ThemeResource TitleTextBlockStyle}" />
+            <TextBlock Text="Assign existing playback or microphone endpoints to specific executables. Owned preferences are journaled and released to Windows defaults when rules end." Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+        </StackPanel>
+
+        <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8">
+            <Button Content="Add app rule" Command="{Binding AddRuleCommand}" />
+            <Button Content="Move up" Command="{Binding MoveRuleUpCommand}" />
+            <Button Content="Move down" Command="{Binding MoveRuleDownCommand}" />
+            <Button Content="Delete" Command="{Binding DeleteRuleCommand}" />
+            <Button Content="Save rules" Command="{Binding SaveRulesCommand}" Style="{ThemeResource AccentButtonStyle}" />
+            <Button Content="Revert" Command="{Binding RevertRulesCommand}" />
+            <TextBlock Text="{Binding EditStatus}" VerticalAlignment="Center" Margin="12,0,0,0" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+        </StackPanel>
+
+        <Grid Grid.Row="2" ColumnSpacing="16">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="1.2*" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <ListView ItemsSource="{Binding Rules}" SelectedItem="{Binding SelectedRule, Mode=TwoWay}" SelectionMode="Single" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8">
+                <ListView.ItemTemplate>
+                    <DataTemplate>
+                        <Grid Padding="8,10" ColumnSpacing="10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="28" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="{Binding PriorityNumber}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                            <StackPanel Grid.Column="1" Spacing="2">
+                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                                <TextBlock Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}">
+                                    <Run Text="{Binding Application}" /><Run Text=" · " /><Run Text="{Binding Direction}" /><Run Text=" · " /><Run Text="{Binding Condition}" />
+                                </TextBlock>
+                                <TextBlock Text="{Binding Device}" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                            <TextBlock Grid.Column="2" Text="{Binding LiveStatus}" VerticalAlignment="Center" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                        </Grid>
+                    </DataTemplate>
+                </ListView.ItemTemplate>
+            </ListView>
+
+            <Border Grid.Column="1" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="16">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Spacing="10" DataContext="{Binding SelectedRule}">
+                        <TextBlock Text="Selected application rule" Style="{ThemeResource SubtitleTextBlockStyle}" />
+                        <CheckBox Content="Rule enabled" IsChecked="{Binding Enabled, Mode=TwoWay}" />
+                        <TextBox Header="Rule name" Text="{Binding Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBox Header="Executable filename (.exe)" Text="{Binding Application, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="e.g. ExampleApp.exe" />
+                        <ComboBox x:Name="AppConditionBox" Header="Condition" SelectedItem="{Binding Condition, Mode=TwoWay}" HorizontalAlignment="Stretch" />
+                        <ComboBox x:Name="AppDirectionBox" Header="Direction" SelectedItem="{Binding Direction, Mode=TwoWay}" HorizontalAlignment="Stretch" />
+                        <TextBox Header="Target device label" Text="{Binding Device, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Exact Windows device label" />
+                        <CheckBox Content="Keep active during Steam Remote Play" IsChecked="{Binding DuringSteam, Mode=TwoWay}" />
+                        <CheckBox Content="Keep enforcing repeatedly (opt-in)" IsChecked="{Binding EnforceRepeatedly, Mode=TwoWay}" />
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+        </Grid>
+
+        <Border Grid.Row="3" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="12">
+            <StackPanel Spacing="6">
+                <TextBlock Text="Journaled owned application preferences" FontWeight="SemiBold" />
+                <ItemsControl ItemsSource="{Binding OwnedRoutes}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,2">
+                                <TextBlock VerticalAlignment="Center"><Run Text="{Binding Application}" FontWeight="SemiBold" /><Run Text=" (" /><Run Text="{Binding Direction}" /><Run Text=")" /></TextBlock>
+                                <Button Content="Release to Windows default" Click="ReleaseOwned_Click" Tag="{Binding}" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </Border>
+    </Grid>
+</Page>

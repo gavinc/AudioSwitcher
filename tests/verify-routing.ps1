@@ -1,7 +1,7 @@
 $ErrorActionPreference='Stop'
 $assembly=[Reflection.Assembly]::LoadFrom((Resolve-Path "$PSScriptRoot\..\FortyOne.AudioSwitcher\bin\Release\net48\AudioSwitcher.exe").Path)
 $type=$assembly.GetType('FortyOne.AudioSwitcher.RoutingController')
-$flags=[Reflection.BindingFlags]'Static,NonPublic'
+$flags=[Reflection.BindingFlags]'Static,Public,NonPublic'
 $vd=$type.GetMethod('HasVirtualDesktopStream',$flags)
 $steam=$type.GetMethod('HasSteamStream',$flags)
 function Assert-Result($actual,$expected,$description){
@@ -34,7 +34,7 @@ Assert-Result ($yield.Invoke($null,@($true,$false))) $false 'Steam policy does n
 Assert-Result ($yield.Invoke($null,@($true,$true))) $true 'Enabled Steam policy yields during streaming'
 Assert-Result ($yield.Invoke($null,@($false,$true))) $false 'Disabled Steam policy does not override user choice'
 Assert-Result ($null -eq $assembly.GetType('FortyOne.AudioSwitcher.Mixer')) $true 'Generic routing has no VoiceMeeter launcher or API dependency'
-Assert-Result ($null -eq $type.GetMethod('RouteBigscreen',[Reflection.BindingFlags]'Instance,NonPublic')) $true 'Generic routing cannot overwrite Bigscreen preferences'
+Assert-Result ($null -eq $type.GetMethod('RouteBigscreen',[Reflection.BindingFlags]'Instance,Public,NonPublic')) $true 'Generic routing cannot overwrite Bigscreen preferences'
 Assert-Result ($null -eq $settingsType.GetField('AmplifyBigscreen')) $true 'Legacy amplification setting cannot enable app-specific side effects'
 $fixture='[{"Enabled":true,"Name":"Virtual Desktop","Condition":"VD connected","Playback":"Speakers (Virtual Desktop Audio)","Microphone":"Microphone (Virtual Desktop Audio)"},{"Enabled":true,"Name":"Pixel Buds","Condition":"Devices available","Playback":"Headphones (Sample Buds Stereo)","Microphone":"Echo Cancelling Speakerphone (Sample USB Speakerphone)"},{"Enabled":true,"Name":"Speakerphone","Condition":"Devices available","Playback":"Echo Cancelling Speakerphone (Sample USB Speakerphone)","Microphone":"Echo Cancelling Speakerphone (Sample USB Speakerphone)"}]'
 $listType=$old.Rules.GetType()
@@ -139,7 +139,7 @@ Assert-Result $reloadedOwner.Key 'steam.exe|Capture' 'Owned app identity survive
 
 # Successful writes are gated by routing intent and process/device identity, never by observed defaults.
 $trackerType=$assembly.GetType('FortyOne.AudioSwitcher.RoutingTransitionTracker')
-$instanceFlags=[Reflection.BindingFlags]'Instance,NonPublic'
+$instanceFlags=[Reflection.BindingFlags]'Instance,Public,NonPublic'
 $tracker=[Activator]::CreateInstance($trackerType,$true)
 $needs=$trackerType.GetMethod('NeedsApply',$instanceFlags)
 $applied=$trackerType.GetMethod('Applied',$instanceFlags)
