@@ -31,8 +31,8 @@
                     <TextBlock Text="STANDARD PAIR (DEFAULT FALLBACK)" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" FontWeight="SemiBold" />
                     <TextBlock Text="Used whenever no conditional override applies. Stored as the bottom fallback rule in Routing.json." Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                 </StackPanel>
-                <ComboBox x:Name="StandardPlaybackBox" Grid.Row="1" Grid.Column="0" Header="Standard playback" SelectedItem="{Binding StandardPairPlayback, Mode=TwoWay}" Text="{Binding StandardPairPlayback, Mode=TwoWay}" IsEditable="True" HorizontalAlignment="Stretch" />
-                <ComboBox x:Name="StandardMicBox" Grid.Row="1" Grid.Column="1" Header="Standard microphone" SelectedItem="{Binding StandardPairMicrophone, Mode=TwoWay}" Text="{Binding StandardPairMicrophone, Mode=TwoWay}" IsEditable="True" HorizontalAlignment="Stretch" />
+                <ComboBox x:Name="StandardPlaybackBox" Grid.Row="1" Grid.Column="0" Header="Standard playback" Text="{Binding StandardPairPlayback, Mode=TwoWay}" IsEditable="True" HorizontalAlignment="Stretch" />
+                <ComboBox x:Name="StandardMicBox" Grid.Row="1" Grid.Column="1" Header="Standard microphone" Text="{Binding StandardPairMicrophone, Mode=TwoWay}" IsEditable="True" HorizontalAlignment="Stretch" />
             </Grid>
         </Border>
 
@@ -54,16 +54,14 @@
             </Grid>
         </Border>
 
-        <StackPanel Grid.Row="3" Orientation="Horizontal" Spacing="8">
-            <TextBlock Text="Overrides (checked in order)" Style="{ThemeResource SubtitleTextBlockStyle}" VerticalAlignment="Center" Margin="0,0,8,0" />
+        <StackPanel Grid.Row="3" Spacing="6"><TextBlock Text="Overrides (checked in order)" Style="{ThemeResource SubtitleTextBlockStyle}" /><StackPanel Orientation="Horizontal" Spacing="8">
             <Button Content="Add override" Command="{Binding AddRuleCommand}" />
             <Button Content="Move up" Command="{Binding MoveRuleUpCommand}" />
             <Button Content="Move down" Command="{Binding MoveRuleDownCommand}" />
             <Button Content="Delete" Command="{Binding DeleteRuleCommand}" />
             <Button Content="Save rules" Command="{Binding SaveRulesCommand}" Style="{ThemeResource AccentButtonStyle}" />
             <Button Content="Revert" Command="{Binding RevertRulesCommand}" />
-            <TextBlock Text="{Binding EditStatus}" VerticalAlignment="Center" Margin="8,0,0,0" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-        </StackPanel>
+            <TextBlock Text="{Binding EditStatus}" VerticalAlignment="Center" Margin="8,0,0,0" Foreground="{ThemeResource TextFillColorSecondaryBrush}" /></StackPanel></StackPanel>
 
         <Grid Grid.Row="4" ColumnSpacing="16">
             <Grid.ColumnDefinitions>
@@ -102,8 +100,8 @@
                         <TextBox Header="Rule name" Text="{Binding Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="e.g. Standard desktop pair" />
                         <ComboBox x:Name="ConditionBox" Header="Condition" SelectedItem="{Binding Condition, Mode=TwoWay}" HorizontalAlignment="Stretch" />
                         <TextBox Header="Application executable (.exe) for capture activity" Text="{Binding ActivityApplication, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="e.g. ChatApp.exe" Visibility="{Binding RequiresActivityApplication, Converter={StaticResource BoolToVis}}" />
-                        <ComboBox x:Name="PlaybackBox" Header="Playback device" SelectedItem="{Binding Playback, Mode=TwoWay}" IsEditable="True" Text="{Binding Playback, Mode=TwoWay}" HorizontalAlignment="Stretch" />
-                        <ComboBox x:Name="MicrophoneBox" Header="Microphone device" SelectedItem="{Binding Microphone, Mode=TwoWay}" IsEditable="True" Text="{Binding Microphone, Mode=TwoWay}" HorizontalAlignment="Stretch" />
+                        <ComboBox x:Name="PlaybackBox" Header="Playback device" IsEditable="True" Text="{Binding Playback, Mode=TwoWay}" HorizontalAlignment="Stretch" />
+                        <ComboBox x:Name="MicrophoneBox" Header="Microphone device" IsEditable="True" Text="{Binding Microphone, Mode=TwoWay}" HorizontalAlignment="Stretch" />
                         <TextBlock TextWrapping="Wrap" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}">
                             <Run Text="Live status: " FontWeight="SemiBold" /><Run Text="{Binding LiveStatus}" />
                         </TextBlock>
