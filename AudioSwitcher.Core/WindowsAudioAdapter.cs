@@ -7,7 +7,7 @@ using FortyOne.AudioSwitcher.WindowsAudio;
 
 namespace FortyOne.AudioSwitcher
 {
-    internal interface IWindowsAudioAdapter
+    public interface IWindowsAudioAdapter
     {
         List<Dictionary<string, string>> ReadDevices();
         void SetDefault(string endpoint);
@@ -15,7 +15,7 @@ namespace FortyOne.AudioSwitcher
         List<string> ActiveMicrophoneApplications();
     }
 
-    internal sealed class WindowsAudioAdapter : IWindowsAudioAdapter
+    public sealed class WindowsAudioAdapter : IWindowsAudioAdapter
     {
         private static readonly PropertyKey Friendly = new PropertyKey("A45C254E-DF1C-4EFD-8020-67D146A850E0", 14);
         private static readonly PropertyKey Description = new PropertyKey("A45C254E-DF1C-4EFD-8020-67D146A850E0", 2);
@@ -49,7 +49,7 @@ namespace FortyOne.AudioSwitcher
             try { string id; NativeAudio.Check(device.GetId(out id), "Read default endpoint identity"); return id; }
             finally { NativeAudio.Release(device); }
         }
-        internal string GetDefault(int flow, int role)
+        public string GetDefault(int flow, int role)
         {
             using (var apartment = new AudioApartment()) {
                 var enumerator = (IDeviceEnumerator)new DeviceEnumeratorClass();
@@ -138,7 +138,7 @@ namespace FortyOne.AudioSwitcher
             return applications.OrderBy(name => name).ToList();
         }
 
-        internal void SetDefaultRole(string endpoint, int role)
+        public void SetDefaultRole(string endpoint, int role)
         {
             if (string.IsNullOrEmpty(endpoint) || role < 0 || role > 2) throw new ArgumentException("A Windows endpoint and valid role are required.");
             using (var apartment = new AudioApartment()) {
@@ -175,10 +175,10 @@ namespace FortyOne.AudioSwitcher
         { using (var policy = new ApplicationAudioPolicy()) policy.Set(pid, flow, role, endpoint); }
     }
 
-    internal sealed class AudioSessionNotReadyException : InvalidOperationException
+    public sealed class AudioSessionNotReadyException : InvalidOperationException
     { internal AudioSessionNotReadyException() : base("Windows has no application audio identity yet (HRESULT 0x80070057). Start audio in the application and retry.") { } }
 
-    internal sealed class ApplicationAudioPolicy : IDisposable
+    public sealed class ApplicationAudioPolicy : IDisposable
     {
         private readonly AudioApartment apartment;
         private IntPtr factory;

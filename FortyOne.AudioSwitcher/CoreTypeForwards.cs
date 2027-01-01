@@ -1,0 +1,22 @@
+using System.Runtime.CompilerServices;
+using FortyOne.AudioSwitcher;
+using FortyOne.AudioSwitcher.WindowsAudio;
+
+[assembly: TypeForwardedTo(typeof(ApplicationRoutingRule))]
+[assembly: TypeForwardedTo(typeof(ApplicationRoute))]
+[assembly: TypeForwardedTo(typeof(ApplicationRouting))]
+[assembly: TypeForwardedTo(typeof(IMicrophoneSourceAdapter))]
+[assembly: TypeForwardedTo(typeof(BroadcastSourceAdapter))]
+[assembly: TypeForwardedTo(typeof(SourceSelectionRetry))]
+[assembly: TypeForwardedTo(typeof(BroadcastConnector))]
+[assembly: TypeForwardedTo(typeof(RoutingRule))]
+[assembly: TypeForwardedTo(typeof(RoutingSettings))]
+[assembly: TypeForwardedTo(typeof(RoutingView))]
+[assembly: TypeForwardedTo(typeof(RoutingTransitionTracker))]
+[assembly: TypeForwardedTo(typeof(IWindowsAudioAdapter))]
+[assembly: TypeForwardedTo(typeof(WindowsAudioAdapter))]
+[assembly: TypeForwardedTo(typeof(AudioSessionNotReadyException))]
+[assembly: TypeForwardedTo(typeof(ApplicationAudioPolicy))]
+[assembly: TypeForwardedTo(typeof(ReleaseUpdates))]
+[assembly: TypeForwardedTo(typeof(PropertyValue))]
+[assembly: TypeForwardedTo(typeof(PropertyKey))]

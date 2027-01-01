@@ -49,13 +49,13 @@ namespace FortyOne.AudioSwitcher.WindowsAudio
         void Slot09(); void Slot10();
         [PreserveSig] int GetProcessId(out uint pid);
     }
-    [StructLayout(LayoutKind.Sequential)] internal struct PropertyKey
+    [StructLayout(LayoutKind.Sequential)] public struct PropertyKey
     {
         internal Guid Format; internal uint Id;
         internal PropertyKey(string format, uint id) { Format = new Guid(format); Id = id; }
     }
     // This build is x64; PROPVARIANT includes the 16-byte counted-array union.
-    [StructLayout(LayoutKind.Explicit, Size = 24)] internal struct PropertyValue
+    [StructLayout(LayoutKind.Explicit, Size = 24)] public struct PropertyValue
     {
         [FieldOffset(0)] internal ushort Type;
         [FieldOffset(8)] internal IntPtr Pointer;

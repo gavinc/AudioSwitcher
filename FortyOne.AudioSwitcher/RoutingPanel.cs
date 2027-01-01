@@ -7,32 +7,6 @@ using System.Web.Script.Serialization;
 
 namespace FortyOne.AudioSwitcher
 {
-    internal sealed class RoutingRule
-    {
-        public bool Enabled = true;
-        public string Name;
-        public string Condition;
-        public string ActivityApplication;
-        public string Playback;
-        public string Microphone;
-
-        public static List<RoutingRule> Defaults()
-        { return new List<RoutingRule>(); }
-
-    }
-
-    internal sealed class RoutingView
-    {
-        public string Summary;
-        public string Devices;
-        public string Detection;
-        public string ApplicationNotice;
-        public List<string> ApplicationResults = new List<string>();
-        public List<string> RuleResults = new List<string>();
-        public List<string> PlaybackDevices = new List<string>();
-        public List<string> MicrophoneDevices = new List<string>();
-    }
-
     internal sealed class RoutingPanel : UserControl
     {
         private readonly DataGridView grid;
