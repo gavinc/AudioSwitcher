@@ -12,8 +12,11 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 8.0.x
+          dotnet-version: |
+            8.0.x
+            10.0.x
       - run: dotnet build FortyOne.AudioSwitcher.sln -c Release --nologo
+      - run: dotnet test AudioSwitcher.Core.Tests/AudioSwitcher.Core.Tests.csproj -c Release --nologo --no-build
       - shell: powershell
         run: |
           .\tests\verify-routing.ps1
@@ -22,7 +25,8 @@ jobs:
           .\tests\verify-device-artwork.ps1
           .\tests\verify-release-updates.ps1
           .\tests\verify-broadcast-sync.ps1
+      - run: dotnet publish AudioSwitcher.WinUI/AudioSwitcher.WinUI.csproj -c Release -r win-x64 --nologo
       - uses: actions/upload-artifact@v4
         with:
-          name: AudioSwitcher-build
-          path: FortyOne.AudioSwitcher/bin/Release/net48/*
+          name: AudioSwitcher-winui3-publish
+          path: AudioSwitcher.WinUI/bin/Release/net10.0-windows10.0.19041.0/win-x64/publish/**
