@@ -51,10 +51,10 @@ namespace AudioSwitcher.Presentation
                     var snap = engine.GetSettingsSnapshot();
                     snap.Enabled = enabled;
                     engine.SaveGeneralSettings(snap);
-                    GeneralRouting.SetAutomaticRoutingFromOutside(enabled);
-                    engine.TriggerCheckNow();
+                    GeneralRouting?.SetAutomaticRoutingFromOutside(enabled);
+                    TriggerIfRunning();
                 },
-                () => engine.TriggerCheckNow());
+                () => TriggerIfRunning());
             Overview.SyncFromSettings(initialRouting);
 
             GeneralRouting = new GeneralRoutingViewModel(
@@ -63,8 +63,8 @@ namespace AudioSwitcher.Presentation
                 {
                     engine.SaveGeneralSettings(next);
                     Overview.SyncFromSettings(next);
-                    Integrations.SyncUseBroadcastFromOutside(next.UseBroadcast);
-                    engine.TriggerCheckNow();
+                    Integrations?.SyncUseBroadcastFromOutside(next.UseBroadcast);
+                    TriggerIfRunning();
                 },
                 () => engine.GetSettingsSnapshot());
 
@@ -72,14 +72,14 @@ namespace AudioSwitcher.Presentation
                 this.audioAdapter,
                 () => appSettings,
                 SaveAppSettings,
-                () => engine.TriggerCheckNow());
+                () => TriggerIfRunning());
 
             ApplicationRouting = new ApplicationRoutingViewModel(
                 initialRouting.ApplicationRules,
                 rules =>
                 {
                     engine.SaveApplicationRules(rules);
-                    engine.TriggerCheckNow();
+                    TriggerIfRunning();
                 },
                 () => engine.GetSettingsSnapshot().ApplicationRules,
                 (app, dir) => engine.ReleaseOwnedApplicationRoute(app, dir));
@@ -92,7 +92,7 @@ namespace AudioSwitcher.Presentation
                     snap.UseBroadcast = enabled;
                     engine.SaveGeneralSettings(snap);
                     GeneralRouting.SetUseBroadcastFromOutside(enabled);
-                    engine.TriggerCheckNow();
+                    TriggerIfRunning();
                 });
 
             Settings = new SettingsViewModel(
@@ -132,6 +132,8 @@ namespace AudioSwitcher.Presentation
         public IntegrationsViewModel Integrations { get; }
         public SettingsViewModel Settings { get; }
         public DiagnosticsViewModel Diagnostics { get; }
+
+        private void TriggerIfRunning() { if (routingEnabled) engine.TriggerCheckNow(); }
 
         public void EvaluateNowSync()
         {
