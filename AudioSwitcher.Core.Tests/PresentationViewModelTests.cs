@@ -104,8 +104,10 @@ public sealed class PresentationViewModelTests
             using (var vm = new MainViewModel(dir, new ImmediateDispatcher(), new FakeAudioAdapter(), new FakeBroadcastAdapter(), new FakeSessionDetector(), new FakeUpdateService(), startBackgroundRouting: false))
             {
                 vm.GeneralRouting.AddRuleCommand.Execute(null);
+                vm.GeneralRouting.Rules[0].Condition = "VD connected";
                 vm.GeneralRouting.Rules[0].Name = "First";
                 vm.GeneralRouting.AddRuleCommand.Execute(null);
+                vm.GeneralRouting.Rules[1].Condition = "VD connected";
                 vm.GeneralRouting.Rules[1].Name = "Second";
 
                 vm.GeneralRouting.SelectedRule = vm.GeneralRouting.Rules[1];
@@ -125,6 +127,31 @@ public sealed class PresentationViewModelTests
                 Assert.Equal("Second", vm2.GeneralRouting.Rules[0].Name);
                 Assert.Equal("First", vm2.GeneralRouting.Rules[1].Name);
             }
+        }
+        finally { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
+    }
+
+    [Fact]
+    public void StandardPairMapsToFallbackDevicesAvailableRuleWithoutSchemaBreak()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "as-std-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            using var vm = new MainViewModel(dir, new ImmediateDispatcher(), new FakeAudioAdapter(), new FakeBroadcastAdapter(), new FakeSessionDetector(), new FakeUpdateService(), startBackgroundRouting: false);
+            vm.GeneralRouting.StandardPairPlayback = "Speakers (Example USB)";
+            vm.GeneralRouting.StandardPairMicrophone = "Microphone (Example USB)";
+            vm.GeneralRouting.AddRuleCommand.Execute(null);
+            vm.GeneralRouting.Rules[0].Name = "VR override";
+            vm.GeneralRouting.Rules[0].Condition = "VD connected";
+            vm.GeneralRouting.Save();
+
+            Assert.Equal(2, vm.GeneralRouting.Rules.Count);
+            Assert.False(vm.GeneralRouting.Rules[0].IsStandardPair);
+            Assert.True(vm.GeneralRouting.Rules[1].IsStandardPair);
+            Assert.Equal("Standard pair", vm.GeneralRouting.Rules[1].RoleLabel);
+            Assert.Equal("Speakers (Example USB)", vm.GeneralRouting.Rules[1].Playback);
+            Assert.Equal("Microphone (Example USB)", vm.GeneralRouting.Rules[1].Microphone);
+            Assert.Equal("Devices available", vm.GeneralRouting.Rules[1].Condition);
         }
         finally { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
     }

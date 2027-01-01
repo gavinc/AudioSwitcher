@@ -12,5 +12,7 @@ public sealed partial class GeneralRoutingPage : Page
         ConditionBox.ItemsSource = GeneralRoutingViewModel.SupportedConditions;
         PlaybackBox.ItemsSource = viewModel.AvailablePlaybackDevices;
         MicrophoneBox.ItemsSource = viewModel.AvailableMicrophoneDevices;
+        StandardPlaybackBox.ItemsSource = viewModel.AvailablePlaybackDevices;
+        StandardMicBox.ItemsSource = viewModel.AvailableMicrophoneDevices;
     }
 }

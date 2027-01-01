@@ -34,6 +34,10 @@
                         <TextBlock Text="{Binding SelectedRuleName}" />
                     </StackPanel>
                     <TextBlock Text="{Binding SelectedRuleReason}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                    <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,4,0,0">
+                        <TextBlock Text="Standard pair (fallback):" FontWeight="SemiBold" />
+                        <TextBlock Text="{Binding StandardPairSummary}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                    </StackPanel>
                 </StackPanel>
             </Border>
 

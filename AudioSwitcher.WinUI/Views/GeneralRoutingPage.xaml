@@ -7,17 +7,46 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
         <StackPanel Spacing="4">
             <TextBlock Text="General routing" Style="{ThemeResource TitleTextBlockStyle}" />
-            <TextBlock Text="Place conditional overrides above your standard input/output pair. The first enabled rule whose condition is met and whose devices are available wins." Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+            <TextBlock Text="Choose your standard input/output pair, then add conditional overrides above it. Overrides are checked in order; the first enabled match with available devices wins." Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
         </StackPanel>
 
-        <Border Grid.Row="1" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="12">
-            <Grid ColumnSpacing="20" RowSpacing="6"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions><Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+        <!-- Standard pair card -->
+        <Border Grid.Row="1" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="14">
+            <Grid ColumnSpacing="16" RowSpacing="8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <StackPanel Grid.ColumnSpan="2" Spacing="2">
+                    <TextBlock Text="STANDARD PAIR (DEFAULT FALLBACK)" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" FontWeight="SemiBold" />
+                    <TextBlock Text="Used whenever no conditional override applies. Stored as the bottom fallback rule in Routing.json." Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                </StackPanel>
+                <ComboBox x:Name="StandardPlaybackBox" Grid.Row="1" Grid.Column="0" Header="Standard playback" SelectedItem="{Binding StandardPairPlayback, Mode=TwoWay}" Text="{Binding StandardPairPlayback, Mode=TwoWay}" IsEditable="True" HorizontalAlignment="Stretch" />
+                <ComboBox x:Name="StandardMicBox" Grid.Row="1" Grid.Column="1" Header="Standard microphone" SelectedItem="{Binding StandardPairMicrophone, Mode=TwoWay}" Text="{Binding StandardPairMicrophone, Mode=TwoWay}" IsEditable="True" HorizontalAlignment="Stretch" />
+            </Grid>
+        </Border>
+
+        <!-- Routing policy switches -->
+        <Border Grid.Row="2" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="12">
+            <Grid ColumnSpacing="20" RowSpacing="6">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
                 <CheckBox Grid.Row="0" Grid.Column="0" Content="Automatic routing" IsChecked="{Binding AutomaticRoutingEnabled, Mode=TwoWay}" />
                 <CheckBox Grid.Row="0" Grid.Column="1" Content="Keep Windows defaults on matched rule" IsChecked="{Binding KeepDefaultsOnRule, Mode=TwoWay}" />
                 <CheckBox Grid.Row="1" Grid.Column="0" Content="Yield during detected Steam Remote Play" IsChecked="{Binding PauseForSteam, Mode=TwoWay}" />
@@ -25,17 +54,18 @@
             </Grid>
         </Border>
 
-        <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="8">
-            <Button Content="Add rule" Command="{Binding AddRuleCommand}" />
+        <StackPanel Grid.Row="3" Orientation="Horizontal" Spacing="8">
+            <TextBlock Text="Overrides (checked in order)" Style="{ThemeResource SubtitleTextBlockStyle}" VerticalAlignment="Center" Margin="0,0,8,0" />
+            <Button Content="Add override" Command="{Binding AddRuleCommand}" />
             <Button Content="Move up" Command="{Binding MoveRuleUpCommand}" />
             <Button Content="Move down" Command="{Binding MoveRuleDownCommand}" />
             <Button Content="Delete" Command="{Binding DeleteRuleCommand}" />
             <Button Content="Save rules" Command="{Binding SaveRulesCommand}" Style="{ThemeResource AccentButtonStyle}" />
             <Button Content="Revert" Command="{Binding RevertRulesCommand}" />
-            <TextBlock Text="{Binding EditStatus}" VerticalAlignment="Center" Margin="12,0,0,0" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+            <TextBlock Text="{Binding EditStatus}" VerticalAlignment="Center" Margin="8,0,0,0" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
         </StackPanel>
 
-        <Grid Grid.Row="3" ColumnSpacing="16">
+        <Grid Grid.Row="4" ColumnSpacing="16">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="1.2*" />
                 <ColumnDefinition Width="*" />
@@ -46,11 +76,11 @@
                     <DataTemplate>
                         <Grid Padding="8,10" ColumnSpacing="10">
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="32" />
+                                <ColumnDefinition Width="96" />
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Text="{Binding PriorityNumber}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding RoleLabel}" FontWeight="SemiBold" VerticalAlignment="Center" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
                             <StackPanel Grid.Column="1" Spacing="2">
                                 <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
                                 <TextBlock Text="{Binding Condition}" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
@@ -58,7 +88,7 @@
                                     <Run Text="Out: " /><Run Text="{Binding Playback}" /><Run Text="  ·  In: " /><Run Text="{Binding Microphone}" />
                                 </TextBlock>
                             </StackPanel>
-                            <TextBlock Grid.Column="2" Text="{Binding LiveStatus}" VerticalAlignment="Center" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                            <TextBlock Grid.Column="2" Text="{Binding LiveStatus}" VerticalAlignment="Center" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                         </Grid>
                     </DataTemplate>
                 </ListView.ItemTemplate>

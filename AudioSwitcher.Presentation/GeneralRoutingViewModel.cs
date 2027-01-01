@@ -32,7 +32,10 @@ namespace AudioSwitcher.Presentation
             microphone = rule.Microphone ?? "";
         }
 
-        public int PriorityNumber { get => priorityNumber; set => SetProperty(ref priorityNumber, value); }
+        public int PriorityNumber { get => priorityNumber; set { if (SetProperty(ref priorityNumber, value)) OnPropertyChanged(nameof(RoleLabel)); } }
+        private bool isStandardPair;
+        public bool IsStandardPair { get => isStandardPair; set { if (SetProperty(ref isStandardPair, value)) OnPropertyChanged(nameof(RoleLabel)); } }
+        public string RoleLabel => isStandardPair ? "Standard pair" : $"Override #{priorityNumber}";
         public bool Enabled { get => enabled; set { if (SetProperty(ref enabled, value)) onDirty(); } }
         public string Name { get => name; set { if (SetProperty(ref name, value)) onDirty(); } }
         public string Condition
@@ -121,7 +124,8 @@ namespace AudioSwitcher.Presentation
             set
             {
                 if (SetProperty(ref selectedRule, value))
-                    RaiseSelectionCommands();
+                    NotifyStandardPairChanged();
+                RaiseSelectionCommands();
             }
         }
 
@@ -163,6 +167,56 @@ namespace AudioSwitcher.Presentation
         }
 
         public string EditStatus { get => editStatus; private set => SetProperty(ref editStatus, value); }
+        public RoutingRuleItemViewModel? StandardPairRule => Rules.LastOrDefault(r => string.Equals(r.Condition, "Devices available", StringComparison.Ordinal));
+        public string StandardPairPlayback
+        {
+            get => StandardPairRule?.Playback ?? "";
+            set
+            {
+                var r = EnsureStandardPairRule();
+                if (r.Playback != value) { r.Playback = value; OnPropertyChanged(); }
+            }
+        }
+        public string StandardPairMicrophone
+        {
+            get => StandardPairRule?.Microphone ?? "";
+            set
+            {
+                var r = EnsureStandardPairRule();
+                if (r.Microphone != value) { r.Microphone = value; OnPropertyChanged(); }
+            }
+        }
+        public string StandardPairSummary => StandardPairRule == null
+            ? "Not configured yet — choose a standard playback and microphone pair below."
+            : $"{StandardPairRule.Name}: Out {StandardPairRule.Playback} · In {StandardPairRule.Microphone}";
+
+        private RoutingRuleItemViewModel EnsureStandardPairRule()
+        {
+            var existing = StandardPairRule;
+            if (existing != null) return existing;
+            var created = new RoutingRuleItemViewModel(new RoutingRule
+            {
+                Enabled = true,
+                Name = "Standard pair",
+                Condition = "Devices available",
+                Playback = AvailablePlaybackDevices.FirstOrDefault() ?? "",
+                Microphone = AvailableMicrophoneDevices.FirstOrDefault() ?? ""
+            }, Rules.Count + 1, MarkDirty);
+            Rules.Add(created);
+            Renumber();
+            MarkDirty();
+            return created;
+        }
+
+        private void NotifyStandardPairChanged()
+        {
+            var std = StandardPairRule;
+            for (int i = 0; i < Rules.Count; i++) Rules[i].IsStandardPair = ReferenceEquals(Rules[i], std);
+            OnPropertyChanged(nameof(StandardPairRule));
+            OnPropertyChanged(nameof(StandardPairPlayback));
+            OnPropertyChanged(nameof(StandardPairMicrophone));
+            OnPropertyChanged(nameof(StandardPairSummary));
+        }
 
         public void LoadFromModel(RoutingSettings model)
         {
@@ -182,6 +236,7 @@ namespace AudioSwitcher.Presentation
                 }
                 HasUnsavedChanges = false;
                 EditStatus = "Rules saved";
+                NotifyStandardPairChanged();
                 RaiseSelectionCommands();
             }
             finally { suppressDirty = false; }
@@ -234,8 +289,7 @@ namespace AudioSwitcher.Presentation
                 Playback = AvailablePlaybackDevices.FirstOrDefault() ?? "",
                 Microphone = AvailableMicrophoneDevices.FirstOrDefault() ?? ""
             }, Rules.Count + 1, MarkDirty);
-            Rules.Add(item);
-            SelectedRule = item;
+            var insertAt = StandardPairRule != null ? Rules.IndexOf(StandardPairRule) : Rules.Count; Rules.Insert(Math.Max(0, insertAt), item); Renumber(); SelectedRule = item;
             MarkDirty();
         }
 
@@ -273,7 +327,7 @@ namespace AudioSwitcher.Presentation
             RaiseSelectionCommands();
         }
 
-        private void Renumber()
+        private void Renumber() { for (int i = 0; i < Rules.Count; i++) Rules[i].PriorityNumber = i + 1; NotifyStandardPairChanged(); } private void RenumberUnused()
         {
             for (int i = 0; i < Rules.Count; i++) Rules[i].PriorityNumber = i + 1;
         }

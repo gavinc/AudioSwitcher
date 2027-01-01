@@ -10,6 +10,7 @@ namespace AudioSwitcher.Presentation
         private string summary = "Checking audio devices…";
         private string selectedRuleName = "None";
         private string selectedRuleReason = "";
+        private string standardPairSummary = "Not configured";
         private string desiredPlayback = "—";
         private string desiredMicrophone = "—";
         private string actualPlayback = "Checking…";
@@ -55,6 +56,7 @@ namespace AudioSwitcher.Presentation
         public string Summary { get => summary; private set => SetProperty(ref summary, value); }
         public string SelectedRuleName { get => selectedRuleName; private set => SetProperty(ref selectedRuleName, value); }
         public string SelectedRuleReason { get => selectedRuleReason; private set => SetProperty(ref selectedRuleReason, value); }
+        public string StandardPairSummary { get => standardPairSummary; private set => SetProperty(ref standardPairSummary, value); }
         public string DesiredPlayback { get => desiredPlayback; private set => SetProperty(ref desiredPlayback, value); }
         public string DesiredMicrophone { get => desiredMicrophone; private set => SetProperty(ref desiredMicrophone, value); }
         public string ActualPlayback { get => actualPlayback; private set => SetProperty(ref actualPlayback, value); }
@@ -78,8 +80,7 @@ namespace AudioSwitcher.Presentation
         public string ConfigRecoveryWarning { get => configRecoveryWarning; private set => SetProperty(ref configRecoveryWarning, value); }
         public bool HasConfigRecoveryWarning => !string.IsNullOrWhiteSpace(configRecoveryWarning);
 
-        public void SyncFromSettings(RoutingSettings settings)
-        {
+        public void SyncFromSettings(RoutingSettings settings) { var std = settings.Rules?.LastOrDefault(r => string.Equals(r.Condition, "Devices available", StringComparison.Ordinal)); StandardPairSummary = std == null ? "Not configured" : $"Out: {std.Playback} · In: {std.Microphone}";
             if (automaticRoutingEnabled != settings.Enabled)
             {
                 automaticRoutingEnabled = settings.Enabled;
