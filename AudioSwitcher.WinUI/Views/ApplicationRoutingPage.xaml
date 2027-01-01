@@ -1,7 +1,8 @@
 <Page
     x:Class="AudioSwitcher.WinUI.Views.ApplicationRoutingPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:AudioSwitcher.WinUI.Controls">
     <Grid RowSpacing="12">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -36,11 +37,11 @@
                     <DataTemplate>
                         <Grid Padding="8,10" ColumnSpacing="10">
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="28" />
+                                <ColumnDefinition Width="56" />
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Text="{Binding PriorityNumber}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                            <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center"><TextBlock Text="{Binding PriorityNumber}" FontWeight="SemiBold" VerticalAlignment="Center" /><controls:DeviceArtworkIcon Label="{Binding Device}" Capture="{Binding IsCapture}" VerticalAlignment="Center" /></StackPanel>
                             <StackPanel Grid.Column="1" Spacing="2">
                                 <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
                                 <TextBlock Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}">

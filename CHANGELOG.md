@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.0.2
+
+- Restore the original device artwork in the WinUI Devices list, Overview routes, General routing standard pair and overrides, and Application routing. Segoe MDL2 glyphs remain the fallback if artwork cannot be rendered.
+- Share the original artwork renderer from the core library so the Windows Forms checks and the WinUI presentation use the same icons. Icons for locally installed software are still read from those installations at runtime and are not bundled.
+- Honour ShowDPDeviceIconInTray by showing the current default playback device artwork in the notification area, and fall back to the application icon when the setting is off or no default playback device is available.
+- When background routing is disabled with --no-routing, still enumerate audio devices for display without applying routes.
+
 ## 3.0.1
 
 - Show the saved Standard pair and selected-rule device names on General routing. Editable combo boxes in Windows App SDK 2.7.2 kept the bound text but did not paint it until the control was clicked, so those fields looked empty.

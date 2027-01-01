@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
 using AudioSwitcher.Presentation;
+using FortyOne.AudioSwitcher;
 
 namespace AudioSwitcher.WinUI.Interop;
 
@@ -127,6 +128,10 @@ internal sealed class TrayIconService : IDisposable
     private readonly WndProcDelegate wndProc;
     private readonly uint taskbarCreatedMsg;
     private readonly IntPtr hIcon;
+    private IntPtr deviceIcon;
+    private IntPtr shownIcon;
+    private string shownKey = TrayIconSelection.AppIconKey;
+    private string tooltip = "AudioSwitcher";
     private readonly IntPtr messageHwnd;
     private readonly List<int> registeredHotKeys = new();
     private bool disposed;
@@ -153,14 +158,54 @@ internal sealed class TrayIconService : IDisposable
             ? LoadImage(IntPtr.Zero, iconPath, ImageIcon, 16, 16, LrLoadFromFile)
             : IntPtr.Zero;
 
+        shownIcon = hIcon;
         AddOrUpdateIcon("AudioSwitcher");
+        RefreshDeviceIcon();
         RefreshHotKeys();
+    }
+
+    public void RefreshDeviceIcon()
+    {
+        if (disposed || messageHwnd == IntPtr.Zero) return;
+        var playback = viewModel.Devices.PlaybackDevices.FirstOrDefault(d => d.IsDefault);
+        var key = TrayIconSelection.Key(viewModel.AppSettings.ShowDPDeviceIconInTray, playback?.IconKind);
+        if (string.Equals(key, shownKey, StringComparison.Ordinal)) return;
+
+        var next = hIcon;
+        IntPtr created = IntPtr.Zero;
+        var kind = TrayIconSelection.DeviceKind(key);
+        if (kind != null)
+        {
+            try
+            {
+                var bitmap = DeviceArtworkRenderer.Image(kind, 32, false);
+                created = bitmap.GetHicon();
+                next = created;
+            }
+            catch
+            {
+                key = TrayIconSelection.AppIconKey;
+                next = hIcon;
+            }
+        }
+
+        shownKey = key;
+        shownIcon = next;
+        AddOrUpdateIcon(tooltip, modify: true);
+        if (deviceIcon != IntPtr.Zero && deviceIcon != next)
+        {
+            DestroyIcon(deviceIcon);
+            deviceIcon = IntPtr.Zero;
+        }
+        if (created != IntPtr.Zero) deviceIcon = created;
     }
 
     public void UpdateTooltip(string tip)
     {
         if (disposed || messageHwnd == IntPtr.Zero) return;
+        tooltip = tip;
         AddOrUpdateIcon(tip, modify: true);
+        RefreshDeviceIcon();
     }
 
     public void RefreshHotKeys()
@@ -191,7 +236,7 @@ internal sealed class TrayIconService : IDisposable
             uID = 1,
             uFlags = NifMessage | NifIcon | NifTip,
             uCallbackMessage = WmTrayIcon,
-            hIcon = hIcon,
+            hIcon = shownIcon == IntPtr.Zero ? hIcon : shownIcon,
             szTip = tip
         };
         Shell_NotifyIcon(modify ? NimModify : NimAdd, ref data);
@@ -201,7 +246,7 @@ internal sealed class TrayIconService : IDisposable
     {
         if (msg == taskbarCreatedMsg && taskbarCreatedMsg != 0)
         {
-            AddOrUpdateIcon("AudioSwitcher");
+            AddOrUpdateIcon(tooltip);
             return IntPtr.Zero;
         }
         if (msg == WmShowRoutingEditor)
@@ -303,6 +348,7 @@ internal sealed class TrayIconService : IDisposable
             Shell_NotifyIcon(NimDelete, ref data);
             DestroyWindow(messageHwnd);
         }
+        if (deviceIcon != IntPtr.Zero) { DestroyIcon(deviceIcon); deviceIcon = IntPtr.Zero; }
         if (hIcon != IntPtr.Zero) DestroyIcon(hIcon);
     }
 }

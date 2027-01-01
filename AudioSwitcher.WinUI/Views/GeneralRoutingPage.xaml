@@ -1,7 +1,8 @@
 <Page
     x:Class="AudioSwitcher.WinUI.Views.GeneralRoutingPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:AudioSwitcher.WinUI.Controls">
     <Grid RowSpacing="12">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -31,8 +32,16 @@
                     <TextBlock Text="STANDARD PAIR (DEFAULT FALLBACK)" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" FontWeight="SemiBold" />
                     <TextBlock Text="Used whenever no conditional override applies. Stored as the bottom fallback rule in Routing.json." Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                 </StackPanel>
-                <AutoSuggestBox x:Name="StandardPlaybackBox" Grid.Row="1" Grid.Column="0" Header="Standard playback" Text="{Binding StandardPairPlayback, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" HorizontalAlignment="Stretch" />
-                <AutoSuggestBox x:Name="StandardMicBox" Grid.Row="1" Grid.Column="1" Header="Standard microphone" Text="{Binding StandardPairMicrophone, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" HorizontalAlignment="Stretch" />
+                <Grid Grid.Row="1" Grid.Column="0" ColumnSpacing="8">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                    <controls:DeviceArtworkIcon Label="{Binding StandardPairPlayback}" VerticalAlignment="Bottom" Margin="0,0,0,4" />
+                    <AutoSuggestBox x:Name="StandardPlaybackBox" Grid.Column="1" Header="Standard playback" Text="{Binding StandardPairPlayback, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" HorizontalAlignment="Stretch" />
+                </Grid>
+                <Grid Grid.Row="1" Grid.Column="1" ColumnSpacing="8">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                    <controls:DeviceArtworkIcon Label="{Binding StandardPairMicrophone}" Capture="True" VerticalAlignment="Bottom" Margin="0,0,0,4" />
+                    <AutoSuggestBox x:Name="StandardMicBox" Grid.Column="1" Header="Standard microphone" Text="{Binding StandardPairMicrophone, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" HorizontalAlignment="Stretch" />
+                </Grid>
             </Grid>
         </Border>
 
@@ -78,7 +87,13 @@
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Text="{Binding RoleLabel}" FontWeight="SemiBold" VerticalAlignment="Center" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                            <StackPanel VerticalAlignment="Center" Spacing="2">
+                                <TextBlock Text="{Binding RoleLabel}" FontWeight="SemiBold" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                                <StackPanel Orientation="Horizontal" Spacing="2">
+                                    <controls:DeviceArtworkIcon Label="{Binding Playback}" Width="20" Height="20" />
+                                    <controls:DeviceArtworkIcon Label="{Binding Microphone}" Capture="True" Width="20" Height="20" />
+                                </StackPanel>
+                            </StackPanel>
                             <StackPanel Grid.Column="1" Spacing="2">
                                 <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
                                 <TextBlock Text="{Binding Condition}" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />

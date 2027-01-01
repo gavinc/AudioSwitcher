@@ -33,12 +33,12 @@ namespace AudioSwitcher.Presentation
         public string Name { get => name; private set => SetProperty(ref name, value); }
         public string AdapterName { get => adapterName; private set => SetProperty(ref adapterName, value); }
         public string Label { get => label; private set => SetProperty(ref label, value); }
-        public string State { get => state; private set { if (SetProperty(ref state, value)) OnPropertyChanged(nameof(IsActive)); } }
+        public string State { get => state; private set { if (SetProperty(ref state, value)) { OnPropertyChanged(nameof(IsActive)); OnPropertyChanged(nameof(IconBadges)); } } }
         public bool IsActive => string.Equals(State, "Active", StringComparison.OrdinalIgnoreCase);
 
-        public bool IsDefault { get => isDefault; private set { if (SetProperty(ref isDefault, value)) OnPropertyChanged(nameof(RoleBadgeText)); } }
+        public bool IsDefault { get => isDefault; private set { if (SetProperty(ref isDefault, value)) { OnPropertyChanged(nameof(RoleBadgeText)); OnPropertyChanged(nameof(IconBadges)); } } }
         public bool IsDefaultMultimedia { get => isDefaultMultimedia; private set { if (SetProperty(ref isDefaultMultimedia, value)) OnPropertyChanged(nameof(RoleBadgeText)); } }
-        public bool IsDefaultCommunications { get => isDefaultCommunications; private set { if (SetProperty(ref isDefaultCommunications, value)) OnPropertyChanged(nameof(RoleBadgeText)); } }
+        public bool IsDefaultCommunications { get => isDefaultCommunications; private set { if (SetProperty(ref isDefaultCommunications, value)) { OnPropertyChanged(nameof(RoleBadgeText)); OnPropertyChanged(nameof(IconBadges)); } } }
 
         public string IconKind
         {
@@ -47,7 +47,17 @@ namespace AudioSwitcher.Presentation
         }
         public string IconGlyph => DeviceGlyphs.ForKind(iconKind);
 
-        public bool IsFavourite { get => isFavourite; set => SetProperty(ref isFavourite, value); }
+        public string IconBadges
+        {
+            get
+            {
+                var unavailable = !IsActive;
+                var favourite = IsFavourite && !string.Equals(State, "Unplugged", StringComparison.OrdinalIgnoreCase);
+                return DeviceArtworkRenderer.Badges(favourite, IsDefault, IsDefaultCommunications && !IsDefault, unavailable);
+            }
+        }
+
+        public bool IsFavourite { get => isFavourite; set { if (SetProperty(ref isFavourite, value)) OnPropertyChanged(nameof(IconBadges)); } }
         public bool IsStartupDevice { get => isStartupDevice; set => SetProperty(ref isStartupDevice, value); }
 
         public string RoleBadgeText

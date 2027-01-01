@@ -19,5 +19,5 @@
 | Global hotkeys (including Windows-key modifier fix) | **Ported** | Native Win32 `RegisterHotKey` / `UnregisterHotKey` honoring `DisableHotKeys` and existing `HotKeys` JSON; interactive key-capture dialog deferred to a follow-up if needed. |
 | Device visibility filters (Show disabled / Show disconnected) | **Ported** | Persisted in `AudioSwitcher.json` and applied live on Devices page. |
 | Velopack updates & headless diagnostics flags | **Ported** | User-controlled download/install/restart; `--update-check`, `--update-install`, `--installation-info` preserved. |
-| ShowDPDeviceIconInTray (dynamic per-device tray icon) | **Setting preserved; static app icon used** | Setting round-trips in `AudioSwitcher.json`; WinUI 3 tray uses the crisp application icon with live tooltip summary. |
+| ShowDPDeviceIconInTray (dynamic per-device tray icon) | **Ported** | When enabled, the tray shows the current default playback device artwork and falls back to the application icon. |
 | Legacy SOAP AutoUpdater / embedded AutoUpdater.exe | **Retired (already removed in 2.0.0)** | Replaced by Velopack + GitHub Releases. |
