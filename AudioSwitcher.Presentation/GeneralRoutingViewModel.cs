@@ -173,6 +173,7 @@ namespace AudioSwitcher.Presentation
             get => StandardPairRule?.Playback ?? "";
             set
             {
+                if (value == null) return;
                 var r = EnsureStandardPairRule();
                 if (r.Playback != value) { r.Playback = value; OnPropertyChanged(); }
             }
@@ -182,6 +183,7 @@ namespace AudioSwitcher.Presentation
             get => StandardPairRule?.Microphone ?? "";
             set
             {
+                if (value == null) return;
                 var r = EnsureStandardPairRule();
                 if (r.Microphone != value) { r.Microphone = value; OnPropertyChanged(); }
             }

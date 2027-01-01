@@ -155,4 +155,36 @@ public sealed class PresentationViewModelTests
         }
         finally { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
     }
+
+    [Fact]
+    public void StandardPairUsesLastDevicesAvailableRuleAndOpenDoesNotRewriteFile()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "as-std-last-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            var path = Path.Combine(dir, "Routing.json");
+            var json = "{\"SchemaVersion\":1,\"Enabled\":true,\"PauseForSteam\":true,\"UseBroadcast\":false,\"KeepDefaultsOnRule\":true,\"Rules\":[" +
+                "{\"Enabled\":true,\"Name\":\"VR override\",\"Condition\":\"VD connected\",\"ActivityApplication\":\"\",\"Playback\":\"Speakers (Example VR)\",\"Microphone\":\"Microphone (Example VR)\"}," +
+                "{\"Enabled\":true,\"Name\":\"Preferred when available\",\"Condition\":\"Devices available\",\"ActivityApplication\":\"\",\"Playback\":\"Headphones (Example Wireless)\",\"Microphone\":\"Microphone (Example Desk)\"}," +
+                "{\"Enabled\":true,\"Name\":\"Desk fallback\",\"Condition\":\"Devices available\",\"ActivityApplication\":\"\",\"Playback\":\"Speakers (Example Desk)\",\"Microphone\":\"Microphone (Example Desk)\"}]," +
+                "\"ApplicationRules\":[]}";
+            File.WriteAllText(path, json);
+            var before = File.ReadAllBytes(path);
+
+            using (var vm = new MainViewModel(dir, new ImmediateDispatcher(), new FakeAudioAdapter(), new FakeBroadcastAdapter(), new FakeSessionDetector(), new FakeUpdateService(), startBackgroundRouting: false))
+            {
+                Assert.Equal("Speakers (Example Desk)", vm.GeneralRouting.StandardPairPlayback);
+                Assert.Equal("Microphone (Example Desk)", vm.GeneralRouting.StandardPairMicrophone);
+                Assert.False(vm.GeneralRouting.Rules[1].IsStandardPair);
+                Assert.True(vm.GeneralRouting.Rules[2].IsStandardPair);
+                Assert.Equal("Override #2", vm.GeneralRouting.Rules[1].RoleLabel);
+                Assert.Equal("Standard pair", vm.GeneralRouting.Rules[2].RoleLabel);
+                Assert.False(vm.GeneralRouting.HasUnsavedChanges);
+            }
+
+            Assert.Equal(before, File.ReadAllBytes(path));
+        }
+        finally { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
+    }
 }

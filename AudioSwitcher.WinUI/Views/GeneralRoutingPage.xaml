@@ -31,8 +31,8 @@
                     <TextBlock Text="STANDARD PAIR (DEFAULT FALLBACK)" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" FontWeight="SemiBold" />
                     <TextBlock Text="Used whenever no conditional override applies. Stored as the bottom fallback rule in Routing.json." Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                 </StackPanel>
-                <ComboBox x:Name="StandardPlaybackBox" Grid.Row="1" Grid.Column="0" Header="Standard playback" Text="{Binding StandardPairPlayback, Mode=TwoWay}" IsEditable="True" HorizontalAlignment="Stretch" />
-                <ComboBox x:Name="StandardMicBox" Grid.Row="1" Grid.Column="1" Header="Standard microphone" Text="{Binding StandardPairMicrophone, Mode=TwoWay}" IsEditable="True" HorizontalAlignment="Stretch" />
+                <AutoSuggestBox x:Name="StandardPlaybackBox" Grid.Row="1" Grid.Column="0" Header="Standard playback" Text="{Binding StandardPairPlayback, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" HorizontalAlignment="Stretch" />
+                <AutoSuggestBox x:Name="StandardMicBox" Grid.Row="1" Grid.Column="1" Header="Standard microphone" Text="{Binding StandardPairMicrophone, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" HorizontalAlignment="Stretch" />
             </Grid>
         </Border>
 
@@ -100,8 +100,8 @@
                         <TextBox Header="Rule name" Text="{Binding Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="e.g. Standard desktop pair" />
                         <ComboBox x:Name="ConditionBox" Header="Condition" SelectedItem="{Binding Condition, Mode=TwoWay}" HorizontalAlignment="Stretch" />
                         <TextBox Header="Application executable (.exe) for capture activity" Text="{Binding ActivityApplication, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="e.g. ChatApp.exe" Visibility="{Binding RequiresActivityApplication, Converter={StaticResource BoolToVis}}" />
-                        <ComboBox x:Name="PlaybackBox" Header="Playback device" IsEditable="True" Text="{Binding Playback, Mode=TwoWay}" HorizontalAlignment="Stretch" />
-                        <ComboBox x:Name="MicrophoneBox" Header="Microphone device" IsEditable="True" Text="{Binding Microphone, Mode=TwoWay}" HorizontalAlignment="Stretch" />
+                        <AutoSuggestBox x:Name="PlaybackBox" Header="Playback device" Text="{Binding Playback, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" HorizontalAlignment="Stretch" />
+                        <AutoSuggestBox x:Name="MicrophoneBox" Header="Microphone device" Text="{Binding Microphone, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" HorizontalAlignment="Stretch" />
                         <TextBlock TextWrapping="Wrap" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}">
                             <Run Text="Live status: " FontWeight="SemiBold" /><Run Text="{Binding LiveStatus}" />
                         </TextBlock>
