@@ -43,7 +43,7 @@ namespace FortyOne.AudioSwitcher
         private string lastStatus;
         private readonly RoutingTransitionTracker defaultTransitions = new RoutingTransitionTracker();
         private readonly RoutingTransitionTracker appTransitions = new RoutingTransitionTracker();
-        private readonly RoutingTransitionTracker broadcastTransitions = new RoutingTransitionTracker();
+        private readonly SourceSelectionRetry broadcastTransitions = new SourceSelectionRetry();
         private bool broadcastReady;
         private List<string> lastMicrophoneApps = new List<string>();
 
@@ -177,16 +177,18 @@ namespace FortyOne.AudioSwitcher
             {
                 var processed = Device(activeDevices, "Capture", "NVIDIA Broadcast");
                 var syncSignature = Value(source, "Item ID") + "|" + Value(processed ?? new Dictionary<string,string>(), "Item ID") + "|" + ProcessIdentity("NVIDIA Broadcast UI.exe");
-                if (broadcastTransitions.NeedsApply("source", syncSignature, false)) {
-                    broadcastReady = processed != null && broadcast.TrySelectSource(DeviceLabel(source));
-                    broadcastTransitions.Applied("source", syncSignature);
+                var sourceLabel=DeviceLabel(source);
+                broadcastReady=processed!=null && broadcast.IsSourceSelected(sourceLabel);
+                if(!broadcastReady && processed!=null && broadcastTransitions.NeedsAttempt(syncSignature,DateTime.UtcNow)) {
+                    broadcastReady=broadcast.TrySelectSource(sourceLabel) && broadcast.IsSourceSelected(sourceLabel);
+                    broadcastTransitions.Record(syncSignature,DateTime.UtcNow,broadcastReady);
                 }
                 if (processed != null && broadcastReady)
                 {
                     mic = processed;
                     processing = "Mic source " + DeviceLabel(source) + " → NVIDIA Broadcast";
                 }
-                else processing = "Broadcast unavailable for this source; using direct microphone";
+                else processing = "Broadcast source not synchronized: " + (processed==null ? "processed microphone endpoint unavailable" : broadcast.LastError ?? "retry pending") + "; using direct microphone";
             }
             else broadcastTransitions.Clear();
             var changed = false;

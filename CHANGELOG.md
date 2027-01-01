@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.0.2
+
+- Fix Broadcast 1.4 microphone-source selection using explicit microphone control identity.
+- Retry failed source changes with bounded delay instead of caching failure as completion.
+- Verify the selected source during routing checks and repair source drift without repeatedly writing matching state.
+- Show the source synchronization failure reason while using a direct-microphone fallback.
+
 ## 2.0.1
 
 - Remove unrelated project references from documentation and packaged release material.

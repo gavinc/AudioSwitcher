@@ -47,6 +47,7 @@ jobs:
           .\tests\verify-routing-ui.ps1
           .\tests\verify-device-artwork.ps1
           .\tests\verify-release-updates.ps1
+          .\tests\verify-broadcast-sync.ps1
       - name: Build installer and feed
         shell: powershell
         run: .\scripts\build-release.ps1 -Version $env:RELEASE_VERSION -SkipBuild
